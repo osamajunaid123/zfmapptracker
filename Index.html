@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zaylabs App Feedback Tracker — ZFM Sales Division</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(251,191,36,0.06), transparent),
+      #0b1220;
+    color:#c4cee0;
+    font-family:'Inter','Segoe UI',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:36px 24px;
+  }
+  .wrap { max-width:1020px; margin:0 auto; }
+
+  /* Header */
+  .header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px; flex-wrap:wrap; gap:16px; }
+  .eyebrow { font-size:10px; font-weight:700; color:#8b9ac4; letter-spacing:0.16em; text-transform:uppercase; margin-bottom:6px; }
+  h1 { font-size:25px; font-weight:800; color:#fff; letter-spacing:-0.01em; }
+  .subtitle { font-size:12px; color:#5f6e92; margin-top:5px; font-weight:500; }
+  .refresh-col { display:flex; flex-direction:column; align-items:flex-end; gap:7px; }
+  #refreshBtn {
+    background:linear-gradient(180deg,#fcc94a,#f4b412);
+    border:none; border-radius:9px;
+    color:#1a1306; font-size:12px; font-weight:700; padding:9px 18px;
+    cursor:pointer; display:flex; align-items:center; gap:7px;
+    box-shadow:0 2px 10px rgba(251,191,36,0.25), inset 0 1px 0 rgba(255,255,255,0.3);
+    transition:transform .15s ease, box-shadow .15s ease;
+    letter-spacing:0.01em;
+  }
+  #refreshBtn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 4px 14px rgba(251,191,36,0.32), inset 0 1px 0 rgba(255,255,255,0.3); }
+  #refreshBtn:disabled { background:#222c47; color:#5f6e92; cursor:not-allowed; box-shadow:none; }
+  #refreshBtn .spin { display:inline-block; }
+  #refreshBtn.loading .spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  #statusLine { font-size:10px; color:#4d5b7d; font-weight:500; }
+
+  /* Grand totals */
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px; }
+  .stat-card {
+    background:linear-gradient(160deg,#15203c,#101931);
+    border:1px solid #232f52; border-radius:13px; padding:17px 18px;
+    box-shadow:0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 20px -10px rgba(0,0,0,0.4);
+  }
+  .stat-label { font-size:10px; color:#8b9ac4; font-weight:700; text-transform:uppercase; letter-spacing:0.09em; margin-bottom:8px; }
+  .stat-value { font-size:32px; font-weight:800; line-height:1; letter-spacing:-0.02em; }
+  .stat-sub { font-size:10px; color:#5f6e92; margin-top:6px; font-weight:500; }
+
+  .grid4b { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:26px; }
+  .mini-card {
+    background:#10182e; border-radius:11px; padding:13px 16px;
+    display:flex; justify-content:space-between; align-items:center; border:1px solid;
+  }
+  .mini-label { font-size:11px; color:#92a0c2; font-weight:500; }
+  .mini-value { font-size:23px; font-weight:800; letter-spacing:-0.01em; }
+
+  /* Progress bar */
+  .progress-box {
+    background:linear-gradient(160deg,#131c36,#0f1729);
+    border:1px solid #232f52; border-radius:13px; padding:18px 20px; margin-bottom:32px;
+    box-shadow:0 1px 0 rgba(255,255,255,0.03) inset;
+  }
+  .progress-head { display:flex; justify-content:space-between; margin-bottom:11px; }
+  .progress-title { font-size:10px; color:#8b9ac4; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; }
+  .progress-pct { font-size:15px; font-weight:800; color:#34d399; }
+  .progress-track { height:11px; background:#1c2745; border-radius:6px; overflow:hidden; display:flex; box-shadow:inset 0 1px 3px rgba(0,0,0,0.3); }
+  .progress-seg { height:100%; transition:width .9s ease; }
+  .legend { display:flex; gap:18px; margin-top:11px; flex-wrap:wrap; }
+  .legend-item { display:flex; align-items:center; gap:5px; }
+  .legend-dot { width:7px; height:7px; border-radius:50%; }
+  .legend-label { font-size:10px; color:#5f6e92; font-weight:500; }
+
+  /* App cards */
+  .section-label { font-size:10px; font-weight:700; color:#5f6e92; letter-spacing:0.13em; text-transform:uppercase; margin-bottom:14px; }
+  .cards-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+  .app-card {
+    background:linear-gradient(160deg,#151f3a,#101830);
+    border:1.5px solid #232f52; border-radius:14px;
+    padding:18px 19px; cursor:pointer; transition:all .2s ease;
+    box-shadow:0 1px 0 rgba(255,255,255,0.03) inset, 0 6px 16px -10px rgba(0,0,0,0.5);
+  }
+  .app-card:hover { transform:translateY(-2px); border-color:#344168; }
+  .app-card.selected { background:linear-gradient(160deg,#1b2748,#141e3a); box-shadow:0 0 0 1px rgba(251,191,36,0.25), 0 8px 22px -8px rgba(251,191,36,0.18); }
+  .app-card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+  .app-name-row { display:flex; align-items:center; gap:8px; }
+  .app-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; box-shadow:0 0 8px currentColor; }
+  .app-name { font-size:12px; font-weight:700; color:#e6ecf9; line-height:1.25; letter-spacing:0.01em; }
+  .app-total { font-size:22px; font-weight:800; letter-spacing:-0.01em; }
+  .badge-row { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .badge { font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px; border:1px solid; letter-spacing:0.01em; }
+  .mini-bar-row { display:flex; align-items:center; gap:9px; }
+  .mini-bar-track { flex:1; height:6px; background:#1c2745; border-radius:4px; overflow:hidden; box-shadow:inset 0 1px 2px rgba(0,0,0,0.3); }
+  .mini-bar-fill { height:100%; border-radius:4px; transition:width .7s ease; }
+  .mini-bar-pct { font-size:10.5px; color:#7c8aab; min-width:28px; text-align:right; font-weight:600; }
+
+  /* Detail panel */
+  #detailPanel {
+    background:linear-gradient(160deg,#151f3a,#101830);
+    border:1px solid #232f52; border-radius:14px; padding:24px 26px; display:none;
+    box-shadow:0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 28px -12px rgba(0,0,0,0.5);
+  }
+  .detail-head { display:flex; align-items:center; gap:11px; margin-bottom:22px; }
+  .detail-dot { width:11px; height:11px; border-radius:50%; box-shadow:0 0 10px currentColor; }
+  .detail-title { font-size:16px; font-weight:800; color:#f4f7fc; letter-spacing:-0.01em; }
+  .detail-total { font-size:12px; color:#5f6e92; margin-left:auto; font-weight:500; }
+  .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+  .detail-col-label { font-size:10px; font-weight:700; color:#5f6e92; letter-spacing:0.13em; text-transform:uppercase; margin-bottom:13px; }
+  .detail-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:11px; }
+  .detail-row-label { font-size:11px; min-width:80px; font-weight:600; }
+  .detail-cat-label { display:flex; align-items:center; gap:7px; flex:1; }
+  .detail-cat-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .detail-cat-text { font-size:11px; color:#a8b5d1; font-weight:500; }
+  .detail-bar-wrap { display:flex; align-items:center; gap:8px; min-width:100px; }
+  .detail-bar-track { flex:1; height:5px; background:#1c2745; border-radius:3px; overflow:hidden; }
+  .detail-bar-fill { height:100%; border-radius:3px; }
+  .detail-count { font-size:13px; font-weight:700; color:#e6ecf9; min-width:20px; text-align:right; }
+
+  .empty-state { font-size:12px; color:#5f6e92; text-align:center; padding:34px; }
+
+  @media (max-width:640px) {
+    .grid4, .grid4b, .cards-grid { grid-template-columns:repeat(2,1fr); }
+    .detail-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <div class="eyebrow">Progressive International · ZFM Sales Division</div>
+      <h1>Zaylabs App Feedback Tracker</h1>
+      <div class="subtitle">Live Dashboard · 10 Apps</div>
+    </div>
+    <div class="refresh-col">
+      <button id="refreshBtn" onclick="loadAll()">
+        <span class="spin">↻</span>
+        <span id="refreshLabel">Refresh Now</span>
+      </button>
+      <span id="statusLine">Loading...</span>
+    </div>
+  </div>
+
+  <div class="grid4" id="grandStats"></div>
+  <div class="grid4b" id="secondaryStats"></div>
+
+  <div class="progress-box">
+    <div class="progress-head">
+      <span class="progress-title">Overall Completion</span>
+      <span class="progress-pct" id="overallPct">0%</span>
+    </div>
+    <div class="progress-track" id="progressTrack"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#55EFC4"></div><span class="legend-label">Completed</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#74B9FF"></div><span class="legend-label">In-Process</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FDCB6E"></div><span class="legend-label">Pending</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#A29BFE"></div><span class="legend-label">Dependency</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#444"></div><span class="legend-label">Killed</span></div>
+    </div>
+  </div>
+
+  <div class="section-label">Per App — click any card for full breakdown</div>
+  <div class="cards-grid" id="cardsGrid"></div>
+
+  <div id="detailPanel"></div>
+
+</div>
+
+<script>
+const SHEET_ID = "1q7xJRJKi2LxB7qLIa642GbrLLJxF_4wjqK8_f4SIEd4";
+
+// Confirmed real GIDs from the live sheet
+const TABS = [
+  { name: "Onboarding App",       gid: "1339245796", color: "#6C63FF" },
+  { name: "Sales App",            gid: "1839758408", color: "#00B894" },
+  { name: "Supervisor App",       gid: "1121839069", color: "#0984E3" },
+  { name: "Manager App",          gid: "1691605829", color: "#E17055" },
+  { name: "Web Portal",           gid: "1803761978", color: "#F9CA24" },
+  { name: "System Configs",       gid: "931159076",  color: "#A29BFE" },
+  { name: "General Improvements", gid: "951058041",  color: "#55EFC4" },
+  { name: "Data Entry",           gid: "414198304",  color: "#FD79A8" },
+  { name: "Merchandiser App",    gid: "760900158",  color: "#F97316" },
+  { name: "Random Checklist",     gid: "680109618",  color: "#94A3C4" },
+];
+
+// Fallback static snapshot (used only if live fetch fails, e.g. CORS / offline)
+const STATIC_DATA = {
+  "Onboarding App":       { statuses:{ "Pending":6 },                      cats:{ "Bug":5, "Improvement":1 },                                            total:6  },
+  "Sales App":            { statuses:{ "Completed":34, "Pending":15 },     cats:{ "Critical Issue":12, "Improvement":26, "Bug":10, "Nice to Have":1 },    total:49 },
+  "Supervisor App":       { statuses:{ "Completed":17, "Pending":8 },      cats:{ "Improvement":17, "Critical Issue":2, "Bug":5 },                        total:25 },
+  "Manager App":          { statuses:{ "Pending":25 },                     cats:{ "Bug":10, "Improvement":14 },                                           total:25 },
+  "Web Portal":           { statuses:{ "Pending":22, "Completed":1 },      cats:{ "Improvement":13, "Bug":7 },                                            total:23 },
+  "System Configs":       { statuses:{ "Pending":13 },                     cats:{ "Config":6, "Critical Issue":3, "Improvement":2, "Bug":1 },             total:13 },
+  "General Improvements": { statuses:{ "Pending":4 },                      cats:{ "Improvement":3, "Bug":1 },                                             total:4  },
+  "Data Entry":           { statuses:{ "Pending":16 },                     cats:{ "Data Entry Task":16 },                                                 total:16 },
+  "Merchandiser App":     { statuses:{ "Pending":0 },                      cats:{},                                                                       total:0  },
+  "Random Checklist":     { statuses:{ "Pending":13 },                     cats:{ "Sales App":9, "Supervisor App":2, "Web Portal":1, "Other":1 },         total:13 },
+};
+
+const STATUS_BAR = {
+  "Pending":"#FDCB6E", "In-Process":"#74B9FF", "Completed":"#55EFC4",
+  "Dependency":"#A29BFE", "Killed":"#888"
+};
+const CAT_COLORS = {
+  "Critical Issue":"#FF7675","Bug":"#FDCB6E","Improvement":"#74B9FF","Config":"#A29BFE",
+  "Nice to Have":"#55EFC4","Data Entry Task":"#FD79A8","Question":"#aaaaaa"
+};
+
+let tabData = JSON.parse(JSON.stringify(STATIC_DATA));
+let selectedTab = null;
+
+function smartSplit(line){
+  const result=[]; let cur="", inQ=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"' && !inQ){ inQ=true; continue; }
+    if(c==='"' && inQ){ inQ=false; continue; }
+    if(c===',' && !inQ){ result.push(cur); cur=""; continue; }
+    cur+=c;
+  }
+  result.push(cur);
+  return result;
+}
+
+function normStatus(s){
+  const m={pending:"Pending",completed:"Completed","in-process":"In-Process","in process":"In-Process",dependency:"Dependency",killed:"Killed"};
+  return m[(s||"").toLowerCase().trim()] || null;
+}
+function normCat(c){
+  const cl=(c||"").toLowerCase().trim();
+  if(cl.includes("critical")) return "Critical Issue";
+  if(cl==="bug") return "Bug";
+  if(cl==="improvement") return "Improvement";
+  if(cl==="config") return "Config";
+  if(cl.includes("nice")) return "Nice to Have";
+  if(cl.includes("data entry")) return "Data Entry Task";
+  if(cl==="question") return "Question";
+  if(cl.length>0) return c.trim();
+  return "Other";
+}
+
+function parseCSV(text){
+  const lines=text.split("\n").filter(l=>l.trim());
+  if(lines.length<2) return null;
+  const headers=lines[0].split(",").map(h=>h.replace(/\r/g,"").trim().toLowerCase());
+  const statusIdx=headers.findIndex(h=>h==="status");
+  const catIdx=headers.findIndex(h=>h==="category");
+  const taskIdx=headers.findIndex(h=>h.includes("task"));
+  if(statusIdx<0) return null;
+
+  const statuses={}, cats={};
+  let total=0;
+  for(let i=1;i<lines.length;i++){
+    const vals=smartSplit(lines[i]);
+    const taskVal=(vals[taskIdx]||"").replace(/\r/g,"").trim();
+    if(!taskVal.toLowerCase().startsWith("task")) continue;
+    const rawStatus=(vals[statusIdx]||"").replace(/\r/g,"").trim();
+    const rawCat=catIdx>=0 ? (vals[catIdx]||"").replace(/\r/g,"").trim() : "";
+    const status=normStatus(rawStatus) || "Pending";
+    const cat=normCat(rawCat);
+    statuses[status]=(statuses[status]||0)+1;
+    cats[cat]=(cats[cat]||0)+1;
+    total++;
+  }
+  return total>0 ? {statuses,cats,total} : null;
+}
+
+async function fetchTab(gid, tabName){
+  return new Promise((resolve) => {
+    const callbackName = `gvizCallback_${gid}_${Date.now()}`;
+    const script = document.createElement('script');
+    let resolved = false;
+
+    window[callbackName] = function(response) {
+      resolved = true;
+      try {
+        if (!response || !response.table) {
+          console.warn(`[${tabName}] gid ${gid}: no table in response`, response);
+          resolve(null); cleanup(); return;
+        }
+        const rows = response.table.rows || [];
+        const cols = response.table.cols || [];
+        const headers = cols.map(c => (c.label || c.id || '').toLowerCase().trim());
+        const statusIdx = headers.findIndex(h => h === 'status');
+        const catIdx = headers.findIndex(h => h === 'category');
+        const taskIdx = headers.findIndex(h => h.includes('task'));
+
+        if (statusIdx < 0) {
+          // Fallback: gviz sometimes fails to detect headers and returns raw column letters
+          // (a, b, c...) as labels. In that case, row 0 of the data itself IS the header row.
+          if (rows.length > 0) {
+            const firstRowCells = rows[0].c || [];
+            const firstRowVals = firstRowCells.map(c => (c && c.v) ? String(c.v).toLowerCase().trim() : '');
+            const fbStatusIdx = firstRowVals.findIndex(v => v === 'status');
+            const fbCatIdx = firstRowVals.findIndex(v => v === 'category');
+            const fbTaskIdx = firstRowVals.findIndex(v => v.includes('task'));
+
+            if (fbStatusIdx >= 0) {
+              console.log(`[${tabName}] gid ${gid}: using row-0-as-header fallback`);
+              const statuses = {}, cats = {};
+              let total = 0;
+              for (let i = 1; i < rows.length; i++) {
+                const cells = rows[i].c || [];
+                const taskVal = (cells[fbTaskIdx] && cells[fbTaskIdx].v) ? String(cells[fbTaskIdx].v).trim() : '';
+                if (!taskVal.toLowerCase().startsWith('task')) continue;
+                const rawStatus = (cells[fbStatusIdx] && cells[fbStatusIdx].v) ? String(cells[fbStatusIdx].v).trim() : '';
+                const rawCat = (fbCatIdx >= 0 && cells[fbCatIdx] && cells[fbCatIdx].v) ? String(cells[fbCatIdx].v).trim() : '';
+                const status = normStatus(rawStatus) || 'Pending';
+                const cat = normCat(rawCat);
+                statuses[status] = (statuses[status]||0) + 1;
+                cats[cat] = (cats[cat]||0) + 1;
+                total++;
+              }
+              if (total > 0) {
+                console.log(`[${tabName}] gid ${gid}: OK (fallback), ${total} tasks`);
+                resolve({ statuses, cats, total });
+                cleanup();
+                return;
+              }
+            }
+          }
+          console.warn(`[${tabName}] gid ${gid}: no "status" column found. Headers:`, headers);
+          resolve(null); cleanup(); return;
+        }
+
+        const statuses = {}, cats = {};
+        let total = 0;
+
+        rows.forEach(row => {
+          const cells = row.c || [];
+          const taskVal = (cells[taskIdx] && cells[taskIdx].v) ? String(cells[taskIdx].v).trim() : '';
+          if (!taskVal.toLowerCase().startsWith('task')) return;
+          const rawStatus = (cells[statusIdx] && cells[statusIdx].v) ? String(cells[statusIdx].v).trim() : '';
+          const rawCat = (catIdx >= 0 && cells[catIdx] && cells[catIdx].v) ? String(cells[catIdx].v).trim() : '';
+          const status = normStatus(rawStatus) || 'Pending';
+          const cat = normCat(rawCat);
+          statuses[status] = (statuses[status]||0) + 1;
+          cats[cat] = (cats[cat]||0) + 1;
+          total++;
+        });
+
+        if (total === 0) {
+          console.warn(`[${tabName}] gid ${gid}: parsed 0 valid task rows out of ${rows.length} raw rows`);
+          resolve(null);
+        } else {
+          console.log(`[${tabName}] gid ${gid}: OK, ${total} tasks`);
+          resolve({ statuses, cats, total });
+        }
+      } catch(e) {
+        console.error(`[${tabName}] gid ${gid} parse exception:`, e.message);
+        resolve(null);
+      }
+      cleanup();
+    };
+
+    function cleanup() {
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${callbackName}&gid=${gid}`;
+    script.onerror = () => {
+      console.error(`[${tabName}] gid ${gid}: script tag failed to load (network/blocked)`);
+      if (!resolved) resolve(null);
+      cleanup();
+    };
+    document.body.appendChild(script);
+
+    setTimeout(() => {
+      if (!resolved) {
+        console.warn(`[${tabName}] gid ${gid}: timed out after 12s`);
+        resolve(null);
+        cleanup();
+      }
+    }, 12000);
+  });
+}
+
+async function loadAll(){
+  const btn=document.getElementById('refreshBtn');
+  const label=document.getElementById('refreshLabel');
+  const statusLine=document.getElementById('statusLine');
+  btn.disabled=true; btn.classList.add('loading'); label.textContent="Refreshing...";
+
+  let liveCount=0;
+  const results = await Promise.all(TABS.map(async tab=>{
+    const d = await fetchTab(tab.gid, tab.name);
+    return {name:tab.name, data:d};
+  }));
+
+  results.forEach(({name,data})=>{
+    if(data){ tabData[name]=data; liveCount++; }
+  });
+
+  btn.disabled=false; btn.classList.remove('loading'); label.textContent="Refresh Now";
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'});
+  statusLine.textContent = liveCount>0
+    ? `Updated ${timeStr} · live (${liveCount}/${TABS.length} tabs)`
+    : `Updated ${timeStr} · static (sheet unreachable)`;
+
+  render();
+}
+
+function render(){
+  const grand = {total:0,pending:0,inProcess:0,completed:0,dependency:0,killed:0,critical:0,bug:0};
+  TABS.forEach(tab=>{
+    const d=tabData[tab.name];
+    if(!d) return;
+    grand.total += d.total;
+    grand.pending += d.statuses["Pending"]||0;
+    grand.inProcess += d.statuses["In-Process"]||0;
+    grand.completed += d.statuses["Completed"]||0;
+    grand.dependency += d.statuses["Dependency"]||0;
+    grand.killed += d.statuses["Killed"]||0;
+    grand.critical += d.cats["Critical Issue"]||0;
+    grand.bug += d.cats["Bug"]||0;
+  });
+  const overallPct = grand.total ? Math.round((grand.completed/grand.total)*100) : 0;
+
+  // Grand stats
+  document.getElementById('grandStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Tasks</div><div class="stat-value" style="color:#fff">${grand.total}</div><div class="stat-sub">across all ${TABS.length} apps</div></div>
+    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:#FDCB6E">${grand.pending}</div><div class="stat-sub">awaiting action</div></div>
+    <div class="stat-card"><div class="stat-label">In-Process</div><div class="stat-value" style="color:#74B9FF">${grand.inProcess}</div><div class="stat-sub">being worked on</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" style="color:#55EFC4">${grand.completed}</div><div class="stat-sub">${overallPct}% done</div></div>
+  `;
+
+  // Secondary stats
+  const sec = [
+    {label:"Critical Issues", value:grand.critical, color:"#FF7675"},
+    {label:"Bugs", value:grand.bug, color:"#FDCB6E"},
+    {label:"Dependency", value:grand.dependency, color:"#A29BFE"},
+    {label:"Killed / Dropped", value:grand.killed, color:"#888"},
+  ];
+  document.getElementById('secondaryStats').innerHTML = sec.map(s=>`
+    <div class="mini-card" style="border-color:${s.color}22">
+      <span class="mini-label">${s.label}</span>
+      <span class="mini-value" style="color:${s.color}">${s.value}</span>
+    </div>
+  `).join('');
+
+  // Progress bar
+  document.getElementById('overallPct').textContent = overallPct + '%';
+  const segs = [
+    {pct: grand.total?(grand.completed/grand.total)*100:0, color:"#55EFC4"},
+    {pct: grand.total?(grand.inProcess/grand.total)*100:0, color:"#74B9FF"},
+    {pct: grand.total?(grand.dependency/grand.total)*100:0, color:"#A29BFE"},
+    {pct: grand.total?(grand.killed/grand.total)*100:0, color:"#444"},
+  ];
+  document.getElementById('progressTrack').innerHTML = segs.map(s=>`<div class="progress-seg" style="width:${s.pct}%; background:${s.color}"></div>`).join('');
+
+  // App cards
+  document.getElementById('cardsGrid').innerHTML = TABS.map(tab=>{
+    const d = tabData[tab.name];
+    if(!d) return `<div class="app-card"><div class="app-name-row"><div class="app-dot" style="background:${tab.color}"></div><span class="app-name">${tab.name}</span></div><div style="font-size:10px;color:#555;margin-top:8px">No data</div></div>`;
+
+    const pending=d.statuses["Pending"]||0;
+    const inProcess=d.statuses["In-Process"]||0;
+    const completed=d.statuses["Completed"]||0;
+    const pct = d.total ? Math.round((completed/d.total)*100) : 0;
+    const isSelected = selectedTab===tab.name;
+
+    return `
+      <div class="app-card ${isSelected?'selected':''}" style="border-color:${isSelected?tab.color:'#242424'}" onclick="selectTab('${tab.name.replace(/'/g,"\\'")}')">
+        <div class="app-card-top">
+          <div class="app-name-row">
+            <div class="app-dot" style="background:${tab.color}"></div>
+            <span class="app-name">${tab.name}</span>
+          </div>
+          <span class="app-total" style="color:${tab.color}">${d.total}</span>
+        </div>
+        <div class="badge-row">
+          ${pending>0?`<span class="badge" style="background:#FDCB6E18;color:#FDCB6E;border-color:#FDCB6E33">${pending} Pending</span>`:''}
+          ${inProcess>0?`<span class="badge" style="background:#74B9FF18;color:#74B9FF;border-color:#74B9FF33">${inProcess} In-Process</span>`:''}
+          ${completed>0?`<span class="badge" style="background:#55EFC418;color:#55EFC4;border-color:#55EFC433">${completed} Done</span>`:''}
+        </div>
+        <div class="mini-bar-row">
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${pct}%; background:${tab.color}"></div></div>
+          <span class="mini-bar-pct">${pct}%</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  renderDetail();
+}
+
+function selectTab(name){
+  selectedTab = selectedTab===name ? null : name;
+  render();
+}
+
+function renderDetail(){
+  const panel = document.getElementById('detailPanel');
+  if(!selectedTab || !tabData[selectedTab]){
+    panel.style.display='none';
+    return;
+  }
+  panel.style.display='block';
+  const tab = TABS.find(t=>t.name===selectedTab);
+  const d = tabData[selectedTab];
+  const statusOrder = ["Pending","In-Process","Dependency","Killed","Completed"];
+  const catOrder = ["Critical Issue","Bug","Improvement","Config","Nice to Have","Data Entry Task","Question"];
+  const otherCats = Object.keys(d.cats).filter(c=>!catOrder.includes(c));
+
+  let statusHtml = '';
+  statusOrder.forEach(s=>{
+    const count = d.statuses[s]||0;
+    if(!count) return;
+    const color = STATUS_BAR[s]||"#888";
+    const pct = Math.round((count/d.total)*100);
+    statusHtml += `
+      <div class="detail-row">
+        <span class="detail-row-label" style="color:${color}">${s}</span>
+        <div class="detail-bar-wrap">
+          <div class="detail-bar-track"><div class="detail-bar-fill" style="width:${pct}%; background:${color}"></div></div>
+          <span class="detail-count">${count}</span>
+        </div>
+      </div>`;
+  });
+
+  let catHtml = '';
+  [...catOrder, ...otherCats].forEach(c=>{
+    const count = d.cats[c]||0;
+    if(!count) return;
+    const color = CAT_COLORS[c]||"#888";
+    const pct = Math.round((count/d.total)*100);
+    catHtml += `
+      <div class="detail-row">
+        <div class="detail-cat-label">
+          <div class="detail-cat-dot" style="background:${color}"></div>
+          <span class="detail-cat-text">${c}</span>
+        </div>
+        <div class="detail-bar-wrap">
+          <div class="detail-bar-track"><div class="detail-bar-fill" style="width:${pct}%; background:${color}"></div></div>
+          <span class="detail-count">${count}</span>
+        </div>
+      </div>`;
+  });
+
+  panel.innerHTML = `
+    <div class="detail-head">
+      <div class="detail-dot" style="background:${tab.color}"></div>
+      <span class="detail-title">${tab.name}</span>
+      <span class="detail-total">${d.total} tasks total</span>
+    </div>
+    <div class="detail-grid">
+      <div>
+        <div class="detail-col-label">By Status</div>
+        ${statusHtml}
+      </div>
+      <div>
+        <div class="detail-col-label">By Category</div>
+        ${catHtml}
+      </div>
+    </div>
+  `;
+}
+
+// Initial load
+render(); // show static data instantly
+loadAll(); // then try live fetch
+
+// Auto-refresh every 5 minutes
+setInterval(loadAll, 5 * 60 * 1000);
+</script>
+
+</body>
+</html>
