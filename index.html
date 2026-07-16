@@ -133,6 +133,33 @@
 
 <div class="wrap">
 
+<!-- ── TASK VIEWER PAGE ── -->
+<div id="taskViewerPage" style="display:none;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;flex-wrap:wrap;gap:14px;">
+    <div>
+      <div style="font-size:10px;font-weight:700;color:#8b9ac4;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:6px;">Progressive International · ZFM Sales Division</div>
+      <h1 style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-0.01em;">Task Viewer</h1>
+      <div style="font-size:12px;color:#5f6e92;margin-top:5px;">Priority-sorted task list per app</div>
+    </div>
+    <button onclick="hideTaskViewer()" style="background:#1c2745;border:1px solid #2a3454;border-radius:9px;color:#a8b5d1;font-size:12px;font-weight:600;padding:9px 16px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;" onmouseover="this.style.borderColor='#4a5a8a'" onmouseout="this.style.borderColor='#2a3454'">
+      ← Back to Dashboard
+    </button>
+  </div>
+
+  <!-- App cards grid -->
+  <div style="font-size:10px;font-weight:700;color:#5f6e92;letter-spacing:0.13em;text-transform:uppercase;margin-bottom:14px;">Select an App</div>
+  <div id="tvAppGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px;"></div>
+
+  <!-- Status tabs + task list -->
+  <div id="tvStatusTabs"></div>
+  <div id="tvTaskList">
+    <div style="text-align:center;padding:60px 0;color:#4d5b7d;font-size:13px;">← Select an app to get started</div>
+  </div>
+</div>
+
+<!-- ── MAIN DASHBOARD ── -->
+<div id="mainDashboard">
+
   <div class="header">
     <div>
       <div class="eyebrow">Progressive International · ZFM Sales Division</div>
@@ -140,10 +167,18 @@
       <div class="subtitle">Live Dashboard · 10 Apps</div>
     </div>
     <div class="refresh-col">
-      <button id="refreshBtn" onclick="loadAll()">
-        <span class="spin">↻</span>
-        <span id="refreshLabel">Refresh Now</span>
-      </button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a href="https://docs.google.com/spreadsheets/d/1q7xJRJKi2LxB7qLIa642GbrLLJxF_4wjqK8_f4SIEd4/edit" target="_blank" style="background:#1c2745;border:1px solid #2a3454;border-radius:9px;color:#a8b5d1;font-size:12px;font-weight:600;padding:9px 16px;text-decoration:none;display:flex;align-items:center;gap:6px;transition:all .15s;" onmouseover="this.style.borderColor='#4a5a8a'" onmouseout="this.style.borderColor='#2a3454'">
+          ↗ Open Sheet
+        </a>
+        <button onclick="showTaskViewer()" style="background:#1c2745;border:1px solid #2a3454;border-radius:9px;color:#a8b5d1;font-size:12px;font-weight:600;padding:9px 16px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;" onmouseover="this.style.borderColor='#4a5a8a'" onmouseout="this.style.borderColor='#2a3454'">
+          ☰ Task Viewer
+        </button>
+        <button id="refreshBtn" onclick="loadAll()">
+          <span class="spin">↻</span>
+          <span id="refreshLabel">Refresh Now</span>
+        </button>
+      </div>
       <span id="statusLine">Loading...</span>
     </div>
   </div>
@@ -192,16 +227,16 @@ const TABS = [
 
 // Fallback static snapshot (used only if live fetch fails, e.g. CORS / offline)
 const STATIC_DATA = {
-  "Onboarding App":       { statuses:{ "Pending":6 },                      cats:{ "Bug":5, "Improvement":1 },                                            total:6  },
-  "Sales App":            { statuses:{ "Completed":34, "Pending":15 },     cats:{ "Critical Issue":12, "Improvement":26, "Bug":10, "Nice to Have":1 },    total:49 },
-  "Supervisor App":       { statuses:{ "Completed":17, "Pending":8 },      cats:{ "Improvement":17, "Critical Issue":2, "Bug":5 },                        total:25 },
-  "Manager App":          { statuses:{ "Pending":25 },                     cats:{ "Bug":10, "Improvement":14 },                                           total:25 },
-  "Web Portal":           { statuses:{ "Pending":22, "Completed":1 },      cats:{ "Improvement":13, "Bug":7 },                                            total:23 },
-  "System Configs":       { statuses:{ "Pending":13 },                     cats:{ "Config":6, "Critical Issue":3, "Improvement":2, "Bug":1 },             total:13 },
-  "General Improvements": { statuses:{ "Pending":4 },                      cats:{ "Improvement":3, "Bug":1 },                                             total:4  },
-  "Data Entry":           { statuses:{ "Pending":16 },                     cats:{ "Data Entry Task":16 },                                                 total:16 },
-  "Merchandiser App":     { statuses:{ "Pending":0 },                      cats:{},                                                                       total:0  },
-  "Random Checklist":     { statuses:{ "Pending":13 },                     cats:{ "Sales App":9, "Supervisor App":2, "Web Portal":1, "Other":1 },         total:13 },
+  "Onboarding App":       { statuses:{ "Pending":6 },                      cats:{ "Bug":5, "Improvement":1 },                                            testing:{}, total:6  },
+  "Sales App":            { statuses:{ "Completed":34, "Pending":15 },     cats:{ "Critical Issue":12, "Improvement":26, "Bug":10, "Nice to Have":1 },   testing:{}, total:49 },
+  "Supervisor App":       { statuses:{ "Completed":17, "Pending":8 },      cats:{ "Improvement":17, "Critical Issue":2, "Bug":5 },                       testing:{}, total:25 },
+  "Manager App":          { statuses:{ "Pending":25 },                     cats:{ "Bug":10, "Improvement":14 },                                          testing:{}, total:25 },
+  "Web Portal":           { statuses:{ "Pending":22, "Completed":1 },      cats:{ "Improvement":13, "Bug":7 },                                           testing:{}, total:23 },
+  "System Configs":       { statuses:{ "Pending":13 },                     cats:{ "Config":6, "Critical Issue":3, "Improvement":2, "Bug":1 },            testing:{}, total:13 },
+  "General Improvements": { statuses:{ "Pending":4 },                      cats:{ "Improvement":3, "Bug":1 },                                            testing:{}, total:4  },
+  "Data Entry":           { statuses:{ "Pending":16 },                     cats:{ "Data Entry Task":16 },                                                testing:{}, total:16 },
+  "Merchandiser App":     { statuses:{ "Pending":0 },                      cats:{},                                                                      testing:{}, total:0  },
+  "Random Checklist":     { statuses:{ "Pending":13 },                     cats:{ "Sales App":9, "Supervisor App":2, "Web Portal":1, "Other":1 },        testing:{}, total:13 },
 };
 
 const STATUS_BAR = {
@@ -246,6 +281,15 @@ function normCat(c){
   return "Other";
 }
 
+function normTesting(t){
+  const tl=(t||"").toLowerCase().trim();
+  if(tl.includes("ready")) return "Ready For Testing";
+  if(tl.includes("in process")||tl.includes("in-process")) return "Testing In Process";
+  if(tl.includes("completed")) return "Test Completed";
+  if(tl.includes("finalized")) return "Finalized";
+  return null;
+}
+
 function parseCSV(text){
   const lines=text.split("\n").filter(l=>l.trim());
   if(lines.length<2) return null;
@@ -253,9 +297,10 @@ function parseCSV(text){
   const statusIdx=headers.findIndex(h=>h==="status");
   const catIdx=headers.findIndex(h=>h==="category");
   const taskIdx=headers.findIndex(h=>h.includes("task"));
+  const testIdx=headers.findIndex(h=>h==="testing");
   if(statusIdx<0) return null;
 
-  const statuses={}, cats={};
+  const statuses={}, cats={}, testing={};
   let total=0;
   for(let i=1;i<lines.length;i++){
     const vals=smartSplit(lines[i]);
@@ -263,13 +308,16 @@ function parseCSV(text){
     if(!taskVal.toLowerCase().startsWith("task")) continue;
     const rawStatus=(vals[statusIdx]||"").replace(/\r/g,"").trim();
     const rawCat=catIdx>=0 ? (vals[catIdx]||"").replace(/\r/g,"").trim() : "";
+    const rawTest=testIdx>=0 ? (vals[testIdx]||"").replace(/\r/g,"").trim() : "";
     const status=normStatus(rawStatus) || "Pending";
     const cat=normCat(rawCat);
+    const test=normTesting(rawTest);
     statuses[status]=(statuses[status]||0)+1;
     cats[cat]=(cats[cat]||0)+1;
+    if(test) testing[test]=(testing[test]||0)+1;
     total++;
   }
-  return total>0 ? {statuses,cats,total} : null;
+  return total>0 ? {statuses,cats,testing,total} : null;
 }
 
 async function fetchTab(gid, tabName){
@@ -291,6 +339,7 @@ async function fetchTab(gid, tabName){
         const statusIdx = headers.findIndex(h => h === 'status');
         const catIdx = headers.findIndex(h => h === 'category');
         const taskIdx = headers.findIndex(h => h.includes('task'));
+        const testIdx = headers.findIndex(h => h === 'testing');
 
         if (statusIdx < 0) {
           // Fallback: gviz sometimes fails to detect headers and returns raw column letters
@@ -304,7 +353,8 @@ async function fetchTab(gid, tabName){
 
             if (fbStatusIdx >= 0) {
               console.log(`[${tabName}] gid ${gid}: using row-0-as-header fallback`);
-              const statuses = {}, cats = {};
+              const statuses = {}, cats = {}, testing = {};
+              const fbTestIdx = firstRowVals.findIndex(v => v === 'testing');
               let total = 0;
               for (let i = 1; i < rows.length; i++) {
                 const cells = rows[i].c || [];
@@ -312,15 +362,18 @@ async function fetchTab(gid, tabName){
                 if (!taskVal.toLowerCase().startsWith('task')) continue;
                 const rawStatus = (cells[fbStatusIdx] && cells[fbStatusIdx].v) ? String(cells[fbStatusIdx].v).trim() : '';
                 const rawCat = (fbCatIdx >= 0 && cells[fbCatIdx] && cells[fbCatIdx].v) ? String(cells[fbCatIdx].v).trim() : '';
+                const rawTest = (fbTestIdx >= 0 && cells[fbTestIdx] && cells[fbTestIdx].v) ? String(cells[fbTestIdx].v).trim() : '';
                 const status = normStatus(rawStatus) || 'Pending';
                 const cat = normCat(rawCat);
+                const test = normTesting(rawTest);
                 statuses[status] = (statuses[status]||0) + 1;
                 cats[cat] = (cats[cat]||0) + 1;
+                if(test) testing[test] = (testing[test]||0) + 1;
                 total++;
               }
               if (total > 0) {
                 console.log(`[${tabName}] gid ${gid}: OK (fallback), ${total} tasks`);
-                resolve({ statuses, cats, total });
+                resolve({ statuses, cats, testing, total });
                 cleanup();
                 return;
               }
@@ -330,8 +383,10 @@ async function fetchTab(gid, tabName){
           resolve(null); cleanup(); return;
         }
 
-        const statuses = {}, cats = {};
+        const statuses = {}, cats = {}, testing = {}, statusCats = {};
+        const tasks = []; // for task viewer
         let total = 0;
+        const feedbackIdx = headers.findIndex(h => h.includes('feedback') || h.includes('issue'));
 
         rows.forEach(row => {
           const cells = row.c || [];
@@ -339,19 +394,26 @@ async function fetchTab(gid, tabName){
           if (!taskVal.toLowerCase().startsWith('task')) return;
           const rawStatus = (cells[statusIdx] && cells[statusIdx].v) ? String(cells[statusIdx].v).trim() : '';
           const rawCat = (catIdx >= 0 && cells[catIdx] && cells[catIdx].v) ? String(cells[catIdx].v).trim() : '';
+          const rawTest = (testIdx >= 0 && cells[testIdx] && cells[testIdx].v) ? String(cells[testIdx].v).trim() : '';
+          const rawFeedback = (feedbackIdx >= 0 && cells[feedbackIdx] && cells[feedbackIdx].v) ? String(cells[feedbackIdx].v).trim() : '';
           const status = normStatus(rawStatus) || 'Pending';
           const cat = normCat(rawCat);
+          const test = normTesting(rawTest);
           statuses[status] = (statuses[status]||0) + 1;
           cats[cat] = (cats[cat]||0) + 1;
+          if(test) testing[test] = (testing[test]||0) + 1;
+          if(!statusCats[status]) statusCats[status] = {};
+          statusCats[status][cat] = (statusCats[status][cat]||0) + 1;
+          if(rawFeedback) tasks.push({ status, cat, text: rawFeedback });
           total++;
         });
 
         if (total === 0) {
-          console.warn(`[${tabName}] gid ${gid}: parsed 0 valid task rows out of ${rows.length} raw rows`);
-          resolve(null);
+          console.log(`[${tabName}] gid ${gid}: live but empty (0 tasks yet)`);
+          resolve({ statuses: {}, cats: {}, testing: {}, statusCats: {}, tasks: [], total: 0 });
         } else {
           console.log(`[${tabName}] gid ${gid}: OK, ${total} tasks`);
-          resolve({ statuses, cats, total });
+          resolve({ statuses, cats, testing, statusCats, tasks, total });
         }
       } catch(e) {
         console.error(`[${tabName}] gid ${gid} parse exception:`, e.message);
@@ -495,6 +557,9 @@ function render(){
 
 function selectTab(name){
   selectedTab = selectedTab===name ? null : name;
+  selectedDrill = null;
+  const drillPanel = document.getElementById('drillPanel');
+  if(drillPanel) drillPanel.style.display='none';
   render();
 }
 
@@ -518,8 +583,8 @@ function renderDetail(){
     const color = STATUS_BAR[s]||"#888";
     const pct = Math.round((count/d.total)*100);
     statusHtml += `
-      <div class="detail-row">
-        <span class="detail-row-label" style="color:${color}">${s}</span>
+      <div class="detail-row status-clickable" onclick="drillDown('${s}')" style="cursor:pointer; border-radius:7px; padding:3px 5px; margin:0 -5px 9px -5px; transition:background .15s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='transparent'">
+        <span class="detail-row-label" style="color:${color}">${s} <span style="font-size:9px;opacity:0.5">▼</span></span>
         <div class="detail-bar-wrap">
           <div class="detail-bar-track"><div class="detail-bar-fill" style="width:${pct}%; background:${color}"></div></div>
           <span class="detail-count">${count}</span>
@@ -546,13 +611,46 @@ function renderDetail(){
       </div>`;
   });
 
+  const TESTING_COLORS = {
+    "Ready For Testing":   "#60A5FA",
+    "Testing In Process":  "#F59E0B",
+    "Test Completed":      "#34D399",
+    "Finalized":           "#A78BFA",
+  };
+  const testOrder = ["Ready For Testing","Testing In Process","Test Completed","Finalized"];
+  const testing = d.testing || {};
+  const testTotal = Object.values(testing).reduce((a,b)=>a+b,0);
+
+  let testHtml = '';
+  if(testTotal > 0){
+    testOrder.forEach(t => {
+      const count = testing[t] || 0;
+      if(!count) return;
+      const color = TESTING_COLORS[t] || "#888";
+      const pct = Math.round((count/d.total)*100);
+      testHtml += `
+        <div class="detail-row">
+          <div class="detail-cat-label">
+            <div class="detail-cat-dot" style="background:${color}"></div>
+            <span class="detail-cat-text">${t}</span>
+          </div>
+          <div class="detail-bar-wrap">
+            <div class="detail-bar-track"><div class="detail-bar-fill" style="width:${pct}%; background:${color}"></div></div>
+            <span class="detail-count">${count}</span>
+          </div>
+        </div>`;
+    });
+  } else {
+    testHtml = `<div style="font-size:10px;color:#4d5b7d;font-style:italic">No testing data yet</div>`;
+  }
+
   panel.innerHTML = `
     <div class="detail-head">
       <div class="detail-dot" style="background:${tab.color}"></div>
       <span class="detail-title">${tab.name}</span>
       <span class="detail-total">${d.total} tasks total</span>
     </div>
-    <div class="detail-grid">
+    <div class="detail-grid" style="grid-template-columns:1fr 1fr 1fr">
       <div>
         <div class="detail-col-label">By Status</div>
         ${statusHtml}
@@ -560,6 +658,10 @@ function renderDetail(){
       <div>
         <div class="detail-col-label">By Category</div>
         ${catHtml}
+      </div>
+      <div>
+        <div class="detail-col-label">By Testing</div>
+        ${testHtml}
       </div>
     </div>
   `;
@@ -571,7 +673,238 @@ loadAll(); // then try live fetch
 
 // Auto-refresh every 5 minutes
 setInterval(loadAll, 5 * 60 * 1000);
-</script>
 
+// ─── TASK VIEWER ─────────────────────────────────────────────────────────────
+const CAT_PRIORITY = ["Critical Issue","Bug","Improvement","Config","Data Entry Task","Question","Nice to Have","Other"];
+
+let tvSelectedApp = null;
+let tvSelectedStatus = null;
+
+function showTaskViewer(){
+  document.getElementById('mainDashboard').style.display = 'none';
+  document.getElementById('taskViewerPage').style.display = 'block';
+  tvSelectedApp = null;
+  tvSelectedStatus = null;
+  renderTVApps();
+  renderTVTasks();
+}
+
+function hideTaskViewer(){
+  document.getElementById('taskViewerPage').style.display = 'none';
+  document.getElementById('mainDashboard').style.display = 'block';
+}
+
+function renderTVApps(){
+  const grid = document.getElementById('tvAppGrid');
+  grid.innerHTML = TABS.map(tab => {
+    const d = tabData[tab.name];
+    const total = d ? d.total : 0;
+    const isSelected = tvSelectedApp === tab.name;
+    return `
+      <div onclick="selectTVApp('${tab.name.replace(/'/g,"\\'")}')"
+        style="background:${isSelected ? 'linear-gradient(160deg,#1b2748,#141e3a)' : 'linear-gradient(160deg,#151f3a,#101830)'};
+          border:1.5px solid ${isSelected ? tab.color : '#232f52'};
+          border-radius:14px; padding:18px 20px; cursor:pointer; transition:all .2s;
+          box-shadow:${isSelected ? `0 0 0 1px ${tab.color}33, 0 8px 22px -8px ${tab.color}28` : 'none'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:8px;height:8px;border-radius:50%;background:${tab.color};box-shadow:0 0 8px ${tab.color};flex-shrink:0"></div>
+            <span style="font-size:12px;font-weight:700;color:#e6ecf9">${tab.name}</span>
+          </div>
+          <span style="font-size:20px;font-weight:800;color:${tab.color}">${total}</span>
+        </div>
+        ${d ? `
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${d.statuses['Pending'] ? `<span style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;background:#FDCB6E18;color:#FDCB6E;border:1px solid #FDCB6E33">${d.statuses['Pending']} Pending</span>` : ''}
+          ${d.statuses['In-Process'] ? `<span style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;background:#74B9FF18;color:#74B9FF;border:1px solid #74B9FF33">${d.statuses['In-Process']} In-Process</span>` : ''}
+          ${d.statuses['Completed'] ? `<span style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;background:#34D39918;color:#34D399;border:1px solid #34D39933">${d.statuses['Completed']} Done</span>` : ''}
+        </div>` : '<span style="font-size:10px;color:#4d5b7d">No data</span>'}
+      </div>`;
+  }).join('');
+}
+
+function selectTVApp(name){
+  tvSelectedApp = name;
+  tvSelectedStatus = null;
+  renderTVApps();
+  renderTVStatusTabs();
+  renderTVTasks();
+}
+
+function renderTVStatusTabs(){
+  const wrap = document.getElementById('tvStatusTabs');
+  if(!tvSelectedApp || !tabData[tvSelectedApp]){
+    wrap.innerHTML = '';
+    return;
+  }
+  const d = tabData[tvSelectedApp];
+  const tab = TABS.find(t=>t.name===tvSelectedApp);
+  const statusOrder = ["Pending","In-Process","Dependency","Killed","Completed"];
+  const STATUS_COLORS = { "Pending":"#FDCB6E","In-Process":"#74B9FF","Completed":"#34D399","Dependency":"#A29BFE","Killed":"#FF7675" };
+
+  wrap.innerHTML = `
+    <div style="margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+        <div style="width:9px;height:9px;border-radius:50%;background:${tab.color};box-shadow:0 0 8px ${tab.color}"></div>
+        <span style="font-size:14px;font-weight:800;color:#f1f5fb">${tvSelectedApp}</span>
+        <span style="font-size:11px;color:#4d5b7d;margin-left:4px">${d.total} tasks total</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${statusOrder.map(s => {
+          const count = d.statuses[s] || 0;
+          if(!count) return '';
+          const color = STATUS_COLORS[s] || '#888';
+          const isActive = tvSelectedStatus === s;
+          return `<button onclick="selectTVStatus('${s}')"
+            style="padding:8px 16px;border-radius:9px;border:1.5px solid ${isActive ? color : color+'44'};
+              background:${isActive ? color+'22' : 'transparent'};
+              color:${color};font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;
+              box-shadow:${isActive ? `0 0 12px ${color}22` : 'none'}">
+            ${s} <span style="opacity:0.7">(${count})</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function selectTVStatus(status){
+  tvSelectedStatus = status;
+  renderTVStatusTabs();
+  renderTVTasks();
+}
+
+function renderTVTasks(){
+  const wrap = document.getElementById('tvTaskList');
+  if(!tvSelectedApp || !tvSelectedStatus){
+    wrap.innerHTML = `<div style="text-align:center;padding:60px 0;color:#4d5b7d;font-size:13px;">
+      ${!tvSelectedApp ? '← Select an app to get started' : 'Select a status tab above to view tasks'}
+    </div>`;
+    return;
+  }
+  const d = tabData[tvSelectedApp];
+  if(!d || !d.tasks){
+    wrap.innerHTML = `<div style="text-align:center;padding:60px 0;color:#4d5b7d;font-size:13px;">No task data available</div>`;
+    return;
+  }
+
+  const filtered = d.tasks.filter(t => t.status === tvSelectedStatus);
+  if(!filtered.length){
+    wrap.innerHTML = `<div style="text-align:center;padding:60px 0;color:#4d5b7d;font-size:13px;">No tasks found for this status</div>`;
+    return;
+  }
+
+  // Sort by priority
+  filtered.sort((a,b) => {
+    const ai = CAT_PRIORITY.indexOf(a.cat) === -1 ? 99 : CAT_PRIORITY.indexOf(a.cat);
+    const bi = CAT_PRIORITY.indexOf(b.cat) === -1 ? 99 : CAT_PRIORITY.indexOf(b.cat);
+    return ai - bi;
+  });
+
+  // Group by category
+  const grouped = {};
+  filtered.forEach(t => {
+    if(!grouped[t.cat]) grouped[t.cat] = [];
+    grouped[t.cat].push(t.text);
+  });
+
+  const STATUS_COLORS = { "Pending":"#FDCB6E","In-Process":"#74B9FF","Completed":"#34D399","Dependency":"#A29BFE","Killed":"#FF7675" };
+  const statusColor = STATUS_COLORS[tvSelectedStatus] || '#888';
+
+  wrap.innerHTML = CAT_PRIORITY
+    .filter(cat => grouped[cat] && grouped[cat].length)
+    .concat(Object.keys(grouped).filter(c => !CAT_PRIORITY.includes(c)))
+    .map(cat => {
+      const tasks = grouped[cat] || [];
+      const catColor = CAT_COLORS[cat] || '#888';
+      return `
+        <div style="margin-bottom:24px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #1c2745;">
+            <div style="width:6px;height:6px;border-radius:50%;background:${catColor}"></div>
+            <span style="font-size:10px;font-weight:700;color:${catColor};text-transform:uppercase;letter-spacing:0.1em">${cat}</span>
+            <span style="font-size:10px;color:#4d5b7d;margin-left:auto">${tasks.length} task${tasks.length>1?'s':''}</span>
+          </div>
+          ${tasks.map((text,i) => `
+            <div style="display:flex;gap:12px;align-items:flex-start;padding:10px 14px;margin-bottom:6px;
+              background:linear-gradient(160deg,#151f3a,#111829);border:1px solid #1c2745;border-radius:9px;
+              border-left:3px solid ${catColor};">
+              <span style="font-size:10px;color:#4d5b7d;font-weight:600;min-width:20px;margin-top:1px">${i+1}.</span>
+              <span style="font-size:13px;color:#c4cee0;line-height:1.5;font-weight:500">${text}</span>
+            </div>`).join('')}
+        </div>`;
+    }).join('');
+}
+
+function drillDown(status){
+  if(selectedDrill === status){ selectedDrill = null; }
+  else { selectedDrill = status; }
+  renderDrillDown();
+}
+
+function renderDrillDown(){
+  let drillPanel = document.getElementById('drillPanel');
+  if(!drillPanel){
+    drillPanel = document.createElement('div');
+    drillPanel.id = 'drillPanel';
+    drillPanel.style.cssText = `
+      margin-top:12px; background:linear-gradient(160deg,#0f1a30,#0b1422);
+      border:1px solid #2a3a5a; border-radius:12px; padding:18px 22px;
+      animation: fadeIn .2s ease;
+    `;
+    document.getElementById('detailPanel').after(drillPanel);
+  }
+
+  if(!selectedDrill || !selectedTab || !tabData[selectedTab]){
+    drillPanel.style.display='none';
+    return;
+  }
+
+  drillPanel.style.display='block';
+  const d = tabData[selectedTab];
+  const statusCats = (d.statusCats && d.statusCats[selectedDrill]) || {};
+  const color = STATUS_BAR[selectedDrill] || "#888";
+  const total = d.statuses[selectedDrill] || 0;
+  const catOrder = ["Critical Issue","Bug","Improvement","Config","Nice to Have","Data Entry Task","Question"];
+  const allCats = [...catOrder, ...Object.keys(statusCats).filter(c=>!catOrder.includes(c))];
+
+  let rowsHtml = '';
+  allCats.forEach(c => {
+    const count = statusCats[c] || 0;
+    if(!count) return;
+    const catColor = CAT_COLORS[c] || "#888";
+    const pct = Math.round((count/total)*100);
+    rowsHtml += `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;">
+          <div style="width:6px;height:6px;border-radius:50%;background:${catColor};flex-shrink:0"></div>
+          <span style="font-size:11px;color:#a8b5d1;font-weight:500">${c}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;min-width:120px;">
+          <div style="flex:1;height:5px;background:#1c2745;border-radius:3px;overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:${catColor};border-radius:3px;"></div>
+          </div>
+          <span style="font-size:13px;font-weight:700;color:#e6ecf9;min-width:20px;text-align:right">${count}</span>
+          <span style="font-size:10px;color:#4d5b7d;min-width:32px">${pct}%</span>
+        </div>
+      </div>`;
+  });
+
+  if(!rowsHtml) rowsHtml = `<div style="font-size:11px;color:#4d5b7d;font-style:italic">No category data</div>`;
+
+  drillPanel.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <div style="width:4px;height:20px;border-radius:2px;background:${color}"></div>
+      <span style="font-size:13px;font-weight:700;color:#f1f5fb">${selectedTab} — ${selectedDrill}</span>
+      <span style="font-size:11px;color:#4d5b7d;margin-left:auto">${total} tasks</span>
+      <span onclick="drillDown('${selectedDrill}')" style="font-size:11px;color:#4d5b7d;cursor:pointer;padding:2px 8px;border:1px solid #2a3454;border-radius:6px;margin-left:8px;">✕ Close</span>
+    </div>
+    <div style="font-size:9px;font-weight:700;color:#4d5b7d;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:12px;">Category Breakdown</div>
+    ${rowsHtml}
+  `;
+}
+</script>
+<style>@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}</style>
+
+</div><!-- end mainDashboard -->
+</div><!-- end wrap -->
 </body>
 </html>
