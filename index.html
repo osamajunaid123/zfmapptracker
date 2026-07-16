@@ -133,6 +133,29 @@
 
 <div class="wrap">
 
+<!-- ── DEEP DIVE PAGE ── -->
+<div id="deepDivePage" style="display:none;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:14px;">
+    <div>
+      <div style="font-size:10px;font-weight:700;color:#8b9ac4;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:6px;">Progressive International · ZFM Sales Division</div>
+      <h1 id="ddTitle" style="font-size:22px;font-weight:800;letter-spacing:-0.01em;">Tasks</h1>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:5px;">
+        <span id="ddSubtitle" style="font-size:12px;color:#5f6e92;font-weight:500;"></span>
+        <span id="ddTotalCount" style="font-size:11px;font-weight:700;color:#8b9ac4;background:#1c2745;padding:2px 10px;border-radius:20px;border:1px solid #2a3454;"></span>
+      </div>
+    </div>
+    <button onclick="hideDeepDive()" style="background:#1c2745;border:1px solid #2a3454;border-radius:9px;color:#a8b5d1;font-size:12px;font-weight:600;padding:9px 16px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;" onmouseover="this.style.borderColor='#4a5a8a'" onmouseout="this.style.borderColor='#2a3454'">
+      ← Back to Dashboard
+    </button>
+  </div>
+
+  <!-- Status switcher tabs -->
+  <div id="ddStatusTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;padding:16px 18px;background:linear-gradient(160deg,#131c36,#0f1729);border:1px solid #232f52;border-radius:13px;"></div>
+
+  <!-- Task content -->
+  <div id="ddContent"></div>
+</div>
+
 <!-- ── TASK VIEWER PAGE ── -->
 <div id="taskViewerPage" style="display:none;">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;flex-wrap:wrap;gap:14px;">
@@ -487,12 +510,12 @@ function render(){
   });
   const overallPct = grand.total ? Math.round((grand.completed/grand.total)*100) : 0;
 
-  // Grand stats
+  // Grand stats - clickable
   document.getElementById('grandStats').innerHTML = `
-    <div class="stat-card"><div class="stat-label">Total Tasks</div><div class="stat-value" style="color:#fff">${grand.total}</div><div class="stat-sub">across all ${TABS.length} apps</div></div>
-    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:#FDCB6E">${grand.pending}</div><div class="stat-sub">awaiting action</div></div>
-    <div class="stat-card"><div class="stat-label">In-Process</div><div class="stat-value" style="color:#74B9FF">${grand.inProcess}</div><div class="stat-sub">being worked on</div></div>
-    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" style="color:#55EFC4">${grand.completed}</div><div class="stat-sub">${overallPct}% done</div></div>
+    <div class="stat-card" style="cursor:default"><div class="stat-label">Total Tasks</div><div class="stat-value" style="color:#fff">${grand.total}</div><div class="stat-sub">across all ${TABS.length} apps</div></div>
+    <div class="stat-card" onclick="showStatusDeepDive('Pending')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#FDCB6E44'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">Pending</div><div class="stat-value" style="color:#FDCB6E">${grand.pending}</div><div class="stat-sub">awaiting action · <span style="color:#FDCB6E88">click to view</span></div></div>
+    <div class="stat-card" onclick="showStatusDeepDive('In-Process')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#74B9FF44'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">In-Process</div><div class="stat-value" style="color:#74B9FF">${grand.inProcess}</div><div class="stat-sub">being worked on · <span style="color:#74B9FF88">click to view</span></div></div>
+    <div class="stat-card" onclick="showStatusDeepDive('Completed')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#34D39944'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">Completed</div><div class="stat-value" style="color:#34D399">${grand.completed}</div><div class="stat-sub">${overallPct}% done · <span style="color:#34D39988">click to view</span></div></div>
   `;
 
   // Secondary stats
@@ -502,12 +525,17 @@ function render(){
     {label:"Dependency", value:grand.dependency, color:"#A29BFE"},
     {label:"Killed / Dropped", value:grand.killed, color:"#888"},
   ];
-  document.getElementById('secondaryStats').innerHTML = sec.map(s=>`
-    <div class="mini-card" style="border-color:${s.color}22">
-      <span class="mini-label">${s.label}</span>
+  document.getElementById('secondaryStats').innerHTML = sec.map(s=>{
+    const statusMap = {"Critical Issues":"cat:Critical Issue","Bugs":"cat:Bug","Dependency":"status:Dependency","Killed / Dropped":"status:Killed"};
+    const clickVal = statusMap[s.label];
+    const clickable = clickVal
+      ? `onclick="showStatusDeepDive('${clickVal}')" style="border-color:${s.color}22;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='${s.color}55'" onmouseout="this.style.borderColor='${s.color}22'"`
+      : `style="border-color:${s.color}22"`;
+    return `<div class="mini-card" ${clickable}>
+      <span class="mini-label">${s.label}${clickVal ? ` <span style="font-size:9px;opacity:0.5">▸ view</span>` : ''}</span>
       <span class="mini-value" style="color:${s.color}">${s.value}</span>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 
   // Progress bar
   document.getElementById('overallPct').textContent = overallPct + '%';
@@ -673,6 +701,164 @@ loadAll(); // then try live fetch
 
 // Auto-refresh every 5 minutes
 setInterval(loadAll, 5 * 60 * 1000);
+
+// ─── STATUS DEEP DIVE ────────────────────────────────────────────────────────
+let deepDiveStatus = null;
+
+function showStatusDeepDive(filter){
+  deepDiveStatus = filter;
+  document.getElementById('mainDashboard').style.display = 'none';
+  document.getElementById('taskViewerPage').style.display = 'none';
+  document.getElementById('deepDivePage').style.display = 'block';
+  renderDeepDive();
+}
+
+function hideDeepDive(){
+  document.getElementById('deepDivePage').style.display = 'none';
+  document.getElementById('mainDashboard').style.display = 'block';
+}
+
+function renderDeepDive(){
+  const STATUS_COLORS = {"Pending":"#FDCB6E","In-Process":"#74B9FF","Completed":"#34D399","Dependency":"#A29BFE","Killed":"#FF7675"};
+  const CAT_FILTER_COLORS = {"cat:Critical Issue":"#FF7675","cat:Bug":"#FDCB6E"};
+
+  const isCat = deepDiveStatus.startsWith('cat:');
+  const filterVal = isCat ? deepDiveStatus.replace('cat:','') : deepDiveStatus;
+  const color = isCat ? (CAT_FILTER_COLORS[deepDiveStatus]||'#888') : (STATUS_COLORS[filterVal]||'#888');
+
+  // Header
+  document.getElementById('ddTitle').textContent = filterVal + ' Tasks';
+  document.getElementById('ddTitle').style.color = color;
+  document.getElementById('ddSubtitle').textContent = 'All apps · Priority sorted';
+
+  // Status/Category switcher tabs
+  const statusTabs = ["Pending","In-Process","Dependency","Killed","Completed"];
+  const catTabs = [["Critical Issues","cat:Critical Issue","#FF7675"],["Bugs","cat:Bug","#FDCB6E"]];
+
+  let tabsHtml = '';
+  // Status tabs
+  statusTabs.forEach(s => {
+    const sc = STATUS_COLORS[s]||'#888';
+    let total = 0;
+    TABS.forEach(tab => { total += (tabData[tab.name]?.statuses?.[s]||0); });
+    if(!total) return;
+    const isActive = !isCat && deepDiveStatus === s;
+    tabsHtml += `<button onclick="showStatusDeepDive('${s}')"
+      style="padding:7px 14px;border-radius:9px;border:1.5px solid ${isActive ? sc : sc+'44'};
+        background:${isActive ? sc+'22' : 'transparent'};
+        color:${sc};font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;">
+      ${s} <span style="opacity:0.6">(${total})</span>
+    </button>`;
+  });
+  // Divider
+  tabsHtml += `<span style="width:1px;background:#2a3454;margin:0 4px;align-self:stretch;display:inline-block"></span>`;
+  // Category tabs
+  catTabs.forEach(([label, key, cc]) => {
+    let total = 0;
+    TABS.forEach(tab => { total += (tabData[tab.name]?.cats?.[key.replace('cat:','')]||0); });
+    if(!total) return;
+    const isActive = deepDiveStatus === key;
+    tabsHtml += `<button onclick="showStatusDeepDive('${key}')"
+      style="padding:7px 14px;border-radius:9px;border:1.5px solid ${isActive ? cc : cc+'44'};
+        background:${isActive ? cc+'22' : 'transparent'};
+        color:${cc};font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;">
+      ${label} <span style="opacity:0.6">(${total})</span>
+    </button>`;
+  });
+  document.getElementById('ddStatusTabs').innerHTML = tabsHtml;
+
+  // Build content
+  const content = document.getElementById('ddContent');
+  let html = '';
+  let totalShown = 0;
+
+  TABS.forEach(tab => {
+    const d = tabData[tab.name];
+    if(!d || !d.tasks) return;
+
+    // Filter tasks by status OR category
+    const tasks = isCat
+      ? d.tasks.filter(t => t.cat === filterVal)
+      : d.tasks.filter(t => t.status === filterVal);
+    if(!tasks.length) return;
+
+    totalShown += tasks.length;
+
+    // Sort by priority
+    tasks.sort((a,b) => {
+      const ai = CAT_PRIORITY.indexOf(a.cat)===-1 ? 99 : CAT_PRIORITY.indexOf(a.cat);
+      const bi = CAT_PRIORITY.indexOf(b.cat)===-1 ? 99 : CAT_PRIORITY.indexOf(b.cat);
+      return ai - bi;
+    });
+
+    // Group by category (for status view) or by status (for category view)
+    const grouped = {};
+    if(isCat){
+      // Group by status
+      tasks.forEach(t => {
+        const key = t.status;
+        if(!grouped[key]) grouped[key] = [];
+        grouped[key].push(t.text);
+      });
+    } else {
+      // Group by category
+      tasks.forEach(t => {
+        if(!grouped[t.cat]) grouped[t.cat] = [];
+        grouped[t.cat].push(t.text);
+      });
+    }
+
+    const groupOrder = isCat ? ["Pending","In-Process","Dependency","Killed","Completed"] : CAT_PRIORITY;
+    const groupColors = isCat ? STATUS_COLORS : CAT_COLORS;
+
+    html += `
+      <div style="margin-bottom:32px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;
+          padding:12px 18px;border-radius:12px;
+          background:linear-gradient(160deg,#151f3a,#101830);
+          border:1px solid ${tab.color}33;border-left:4px solid ${tab.color};">
+          <div style="width:8px;height:8px;border-radius:50%;background:${tab.color};box-shadow:0 0 8px ${tab.color}"></div>
+          <span style="font-size:13px;font-weight:800;color:#f1f5fb">${tab.name}</span>
+          <span style="font-size:11px;font-weight:700;color:${color};margin-left:auto;
+            background:${color}18;padding:3px 10px;border-radius:20px;border:1px solid ${color}33">
+            ${tasks.length} ${filterVal}
+          </span>
+        </div>
+        ${[...groupOrder, ...Object.keys(grouped).filter(g => !groupOrder.includes(g))]
+          .filter(g => grouped[g]?.length)
+          .map(g => {
+            const gc = groupColors[g] || '#888';
+            return `
+              <div style="margin-bottom:16px;margin-left:12px;">
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;">
+                  <div style="width:5px;height:5px;border-radius:50%;background:${gc}"></div>
+                  <span style="font-size:9px;font-weight:700;color:${gc};text-transform:uppercase;letter-spacing:0.1em">${g}</span>
+                  <span style="font-size:9px;color:#4d5b7d">${grouped[g].length}</span>
+                </div>
+                ${grouped[g].map((text,i) => `
+                  <div style="display:flex;gap:12px;align-items:flex-start;
+                    padding:10px 14px;margin-bottom:5px;
+                    background:linear-gradient(160deg,#0f1829,#0c1422);
+                    border:1px solid #1c2745;border-radius:9px;
+                    border-left:3px solid ${gc};
+                    transition:background .15s;"
+                    onmouseover="this.style.background='linear-gradient(160deg,#141e35,#101828)'"
+                    onmouseout="this.style.background='linear-gradient(160deg,#0f1829,#0c1422)'">
+                    <span style="font-size:10px;color:#4d5b7d;font-weight:600;min-width:18px;margin-top:2px">${i+1}.</span>
+                    <span style="font-size:13px;color:#c4cee0;line-height:1.55;font-weight:500">${text}</span>
+                  </div>`).join('')}
+              </div>`;
+          }).join('')}
+      </div>`;
+  });
+
+  if(!totalShown){
+    html = `<div style="text-align:center;padding:80px 0;color:#4d5b7d;font-size:14px;">No ${filterVal} tasks found</div>`;
+  }
+
+  document.getElementById('ddTotalCount').textContent = totalShown + ' tasks';
+  content.innerHTML = html;
+}
 
 // ─── TASK VIEWER ─────────────────────────────────────────────────────────────
 const CAT_PRIORITY = ["Critical Issue","Bug","Improvement","Config","Data Entry Task","Question","Nice to Have","Other"];
