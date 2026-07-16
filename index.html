@@ -206,8 +206,18 @@
     </div>
   </div>
 
-  <div class="grid4" id="grandStats"></div>
-  <div class="grid4b" id="secondaryStats"></div>
+  <div class="grid4" id="grandStats">
+    <div class="stat-card"><div class="stat-label">Total Tasks</div><div class="stat-value" style="color:#fff">—</div><div class="stat-sub">Loading...</div></div>
+    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:#FDCB6E">—</div><div class="stat-sub">Loading...</div></div>
+    <div class="stat-card"><div class="stat-label">In-Process</div><div class="stat-value" style="color:#74B9FF">—</div><div class="stat-sub">Loading...</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" style="color:#34D399">—</div><div class="stat-sub">Loading...</div></div>
+  </div>
+  <div class="grid4b" id="secondaryStats">
+    <div class="mini-card" style="border-color:#FF767522"><span class="mini-label">Critical Issues</span><span class="mini-value" style="color:#FF7675">—</span></div>
+    <div class="mini-card" style="border-color:#FDCB6E22"><span class="mini-label">Bugs</span><span class="mini-value" style="color:#FDCB6E">—</span></div>
+    <div class="mini-card" style="border-color:#A29BFE22"><span class="mini-label">Dependency</span><span class="mini-value" style="color:#A29BFE">—</span></div>
+    <div class="mini-card" style="border-color:#88888822"><span class="mini-label">Killed / Dropped</span><span class="mini-value" style="color:#888">—</span></div>
+  </div>
 
   <div class="progress-box">
     <div class="progress-head">
@@ -468,6 +478,8 @@ async function fetchTab(gid, tabName){
   });
 }
 
+let shouldAnimate = false;
+
 async function loadAll(){
   const btn=document.getElementById('refreshBtn');
   const label=document.getElementById('refreshLabel');
@@ -491,7 +503,52 @@ async function loadAll(){
     ? `Updated ${timeStr} · live (${liveCount}/${TABS.length} tabs)`
     : `Updated ${timeStr} · static (sheet unreachable)`;
 
+  shouldAnimate = true;
   render();
+  shouldAnimate = false;
+}
+
+function countUp(el, target, duration=1800){
+  const from = Math.round(target * 0.75);
+  const slowZone = 5; // last 5 numbers will be slow
+  const slowStart = target - slowZone;
+
+  el.textContent = from;
+  if(target === from){ el.textContent = target; return; }
+
+  // Phase 1: fast count from 'from' to slowStart using rAF
+  const fastTarget = Math.max(from, slowStart);
+  const start = performance.now();
+  const fastDuration = duration * 0.55;
+
+  function fastStep(now){
+    const progress = Math.min((now - start) / fastDuration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(from + (fastTarget - from) * ease);
+    el.textContent = current;
+    if(progress < 1){
+      requestAnimationFrame(fastStep);
+    } else {
+      el.textContent = fastTarget;
+      // Phase 2: slow last 7 numbers one by one
+      slowCount(fastTarget + 1);
+    }
+  }
+
+  function slowCount(current){
+    if(current > target){ el.textContent = target; return; }
+    el.textContent = current;
+    // Each of last 7 numbers takes progressively longer
+    const stepsLeft = target - current;
+    const delay = 120 + (slowZone - stepsLeft) * 80; // 120ms, 200ms, 280ms...
+    setTimeout(() => slowCount(current + 1), delay);
+  }
+
+  if(fastTarget <= from){
+    slowCount(from + 1);
+  } else {
+    requestAnimationFrame(fastStep);
+  }
 }
 
 function render(){
@@ -512,11 +569,23 @@ function render(){
 
   // Grand stats - clickable
   document.getElementById('grandStats').innerHTML = `
-    <div class="stat-card" style="cursor:default"><div class="stat-label">Total Tasks</div><div class="stat-value" style="color:#fff">${grand.total}</div><div class="stat-sub">across all ${TABS.length} apps</div></div>
-    <div class="stat-card" onclick="showStatusDeepDive('Pending')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#FDCB6E44'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">Pending</div><div class="stat-value" style="color:#FDCB6E">${grand.pending}</div><div class="stat-sub">awaiting action · <span style="color:#FDCB6E88">click to view</span></div></div>
-    <div class="stat-card" onclick="showStatusDeepDive('In-Process')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#74B9FF44'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">In-Process</div><div class="stat-value" style="color:#74B9FF">${grand.inProcess}</div><div class="stat-sub">being worked on · <span style="color:#74B9FF88">click to view</span></div></div>
-    <div class="stat-card" onclick="showStatusDeepDive('Completed')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#34D39944'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">Completed</div><div class="stat-value" style="color:#34D399">${grand.completed}</div><div class="stat-sub">${overallPct}% done · <span style="color:#34D39988">click to view</span></div></div>
+    <div class="stat-card" style="cursor:default"><div class="stat-label">Total Tasks</div><div class="stat-value" style="color:#fff" id="cnt-total">0</div><div class="stat-sub">across all ${TABS.length} apps</div></div>
+    <div class="stat-card" onclick="showStatusDeepDive('Pending')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#FDCB6E44'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">Pending</div><div class="stat-value" style="color:#FDCB6E" id="cnt-pending">0</div><div class="stat-sub">awaiting action · <span style="color:#FDCB6E88">click to view</span></div></div>
+    <div class="stat-card" onclick="showStatusDeepDive('In-Process')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#74B9FF44'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">In-Process</div><div class="stat-value" style="color:#74B9FF" id="cnt-inprocess">0</div><div class="stat-sub">being worked on · <span style="color:#74B9FF88">click to view</span></div></div>
+    <div class="stat-card" onclick="showStatusDeepDive('Completed')" style="cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='#34D39944'" onmouseout="this.style.borderColor='#232f52'"><div class="stat-label">Completed</div><div class="stat-value" style="color:#34D399" id="cnt-completed">0</div><div class="stat-sub">${overallPct}% done · <span style="color:#34D39988">click to view</span></div></div>
   `;
+  // Animate numbers only on refresh
+  if(shouldAnimate){
+    countUp(document.getElementById('cnt-total'),    grand.total,     1800);
+    countUp(document.getElementById('cnt-pending'),  grand.pending,   1800);
+    countUp(document.getElementById('cnt-inprocess'),grand.inProcess, 1800);
+    countUp(document.getElementById('cnt-completed'),grand.completed, 1800);
+  } else {
+    document.getElementById('cnt-total').textContent     = grand.total;
+    document.getElementById('cnt-pending').textContent   = grand.pending;
+    document.getElementById('cnt-inprocess').textContent = grand.inProcess;
+    document.getElementById('cnt-completed').textContent = grand.completed;
+  }
 
   // Secondary stats
   const sec = [
@@ -528,14 +597,23 @@ function render(){
   document.getElementById('secondaryStats').innerHTML = sec.map(s=>{
     const statusMap = {"Critical Issues":"cat:Critical Issue","Bugs":"cat:Bug","Dependency":"status:Dependency","Killed / Dropped":"status:Killed"};
     const clickVal = statusMap[s.label];
+    const id = `cnt-${s.label.replace(/[^a-z]/gi,'').toLowerCase()}`;
     const clickable = clickVal
       ? `onclick="showStatusDeepDive('${clickVal}')" style="border-color:${s.color}22;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='${s.color}55'" onmouseout="this.style.borderColor='${s.color}22'"`
       : `style="border-color:${s.color}22"`;
     return `<div class="mini-card" ${clickable}>
       <span class="mini-label">${s.label}${clickVal ? ` <span style="font-size:9px;opacity:0.5">▸ view</span>` : ''}</span>
-      <span class="mini-value" style="color:${s.color}">${s.value}</span>
+      <span class="mini-value" style="color:${s.color}" id="${id}">0</span>
     </div>`;
   }).join('');
+  // Animate secondary
+  sec.forEach(s => {
+    const id = `cnt-${s.label.replace(/[^a-z]/gi,'').toLowerCase()}`;
+    const el = document.getElementById(id);
+    if(!el) return;
+    if(shouldAnimate) countUp(el, s.value, 1800);
+    else el.textContent = s.value;
+  });
 
   // Progress bar
   document.getElementById('overallPct').textContent = overallPct + '%';
@@ -565,7 +643,7 @@ function render(){
             <div class="app-dot" style="background:${tab.color}"></div>
             <span class="app-name">${tab.name}</span>
           </div>
-          <span class="app-total" style="color:${tab.color}">${d.total}</span>
+          <span class="app-total" style="color:${tab.color}" id="cnt-app-${tab.gid}">0</span>
         </div>
         <div class="badge-row">
           ${pending>0?`<span class="badge" style="background:#FDCB6E18;color:#FDCB6E;border-color:#FDCB6E33">${pending} Pending</span>`:''}
@@ -579,6 +657,16 @@ function render(){
       </div>
     `;
   }).join('');
+
+  // Animate app card totals
+  TABS.forEach(tab => {
+    const d = tabData[tab.name];
+    if(!d) return;
+    const el = document.getElementById(`cnt-app-${tab.gid}`);
+    if(!el) return;
+    if(shouldAnimate) countUp(el, d.total, 1800);
+    else el.textContent = d.total;
+  });
 
   renderDetail();
 }
@@ -695,9 +783,8 @@ function renderDetail(){
   `;
 }
 
-// Initial load
-render(); // show static data instantly
-loadAll(); // then try live fetch
+// Initial load - sirf ek baar render after live fetch
+loadAll();
 
 // Auto-refresh every 5 minutes
 setInterval(loadAll, 5 * 60 * 1000);
