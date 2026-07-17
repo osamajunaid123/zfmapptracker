@@ -437,7 +437,7 @@ async function fetchTab(gid, tabName){
           if(test) testing[test] = (testing[test]||0) + 1;
           if(!statusCats[status]) statusCats[status] = {};
           statusCats[status][cat] = (statusCats[status][cat]||0) + 1;
-          if(rawFeedback) tasks.push({ status, cat, text: rawFeedback });
+          if(rawFeedback) tasks.push({ status, cat, text: rawFeedback, taskNum: taskVal });
           total++;
         });
 
@@ -885,13 +885,13 @@ function renderDeepDive(){
       tasks.forEach(t => {
         const key = t.status;
         if(!grouped[key]) grouped[key] = [];
-        grouped[key].push(t.text);
+        grouped[key].push(t);
       });
     } else {
       // Group by category
       tasks.forEach(t => {
         if(!grouped[t.cat]) grouped[t.cat] = [];
-        grouped[t.cat].push(t.text);
+        grouped[t.cat].push(t);
       });
     }
 
@@ -922,7 +922,7 @@ function renderDeepDive(){
                   <span style="font-size:9px;font-weight:700;color:${gc};text-transform:uppercase;letter-spacing:0.1em">${g}</span>
                   <span style="font-size:9px;color:#4d5b7d">${grouped[g].length}</span>
                 </div>
-                ${grouped[g].map((text,i) => `
+                ${grouped[g].map((t,i) => `
                   <div style="display:flex;gap:12px;align-items:flex-start;
                     padding:10px 14px;margin-bottom:5px;
                     background:linear-gradient(160deg,#0f1829,#0c1422);
@@ -931,8 +931,8 @@ function renderDeepDive(){
                     transition:background .15s;"
                     onmouseover="this.style.background='linear-gradient(160deg,#141e35,#101828)'"
                     onmouseout="this.style.background='linear-gradient(160deg,#0f1829,#0c1422)'">
-                    <span style="font-size:10px;color:#4d5b7d;font-weight:600;min-width:18px;margin-top:2px">${i+1}.</span>
-                    <span style="font-size:13px;color:#c4cee0;line-height:1.55;font-weight:500">${text}</span>
+                    <span style="font-size:10px;color:${gc};font-weight:700;min-width:54px;margin-top:2px;opacity:0.8">${t.taskNum}</span>
+                    <span style="font-size:13px;color:#c4cee0;line-height:1.55;font-weight:500">${t.text}</span>
                   </div>`).join('')}
               </div>`;
           }).join('')}
@@ -1077,7 +1077,7 @@ function renderTVTasks(){
   const grouped = {};
   filtered.forEach(t => {
     if(!grouped[t.cat]) grouped[t.cat] = [];
-    grouped[t.cat].push(t.text);
+    grouped[t.cat].push(t);
   });
 
   const STATUS_COLORS = { "Pending":"#FDCB6E","In-Process":"#74B9FF","Completed":"#34D399","Dependency":"#A29BFE","Killed":"#FF7675" };
@@ -1096,12 +1096,12 @@ function renderTVTasks(){
             <span style="font-size:10px;font-weight:700;color:${catColor};text-transform:uppercase;letter-spacing:0.1em">${cat}</span>
             <span style="font-size:10px;color:#4d5b7d;margin-left:auto">${tasks.length} task${tasks.length>1?'s':''}</span>
           </div>
-          ${tasks.map((text,i) => `
+          ${tasks.map((t,i) => `
             <div style="display:flex;gap:12px;align-items:flex-start;padding:10px 14px;margin-bottom:6px;
               background:linear-gradient(160deg,#151f3a,#111829);border:1px solid #1c2745;border-radius:9px;
               border-left:3px solid ${catColor};">
-              <span style="font-size:10px;color:#4d5b7d;font-weight:600;min-width:20px;margin-top:1px">${i+1}.</span>
-              <span style="font-size:13px;color:#c4cee0;line-height:1.5;font-weight:500">${text}</span>
+              <span style="font-size:10px;color:${catColor};font-weight:700;min-width:54px;margin-top:1px;opacity:0.8">${t.taskNum}</span>
+              <span style="font-size:13px;color:#c4cee0;line-height:1.5;font-weight:500">${t.text}</span>
             </div>`).join('')}
         </div>`;
     }).join('');
