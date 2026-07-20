@@ -258,6 +258,8 @@ const TABS = [
   { name: "Random Checklist",     gid: "680109618",  color: "#94A3C4" },
 ];
 
+const PUBLISHED_BASE = `https://docs.google.com/spreadsheets/d/e/2PACX-1vTnErei8lBNZrKvSO9gfPMn5b0xxPCyntr7gS_8m2zmE7m3gzmuexoR7yZhZRRGU9q4NgwcE4aeIBnl/pub`;
+
 // Fallback static snapshot (used only if live fetch fails, e.g. CORS / offline)
 const STATIC_DATA = {
   "Onboarding App":       { statuses:{ "Pending":6 },                      cats:{ "Bug":5, "Improvement":1 },                                            testing:{}, total:6  },
@@ -354,6 +356,23 @@ function parseCSV(text){
 }
 
 async function fetchTab(gid, tabName){
+  // Published CSV URL - completely ignores ALL sheet filters by design
+  const pubUrl = `${PUBLISHED_BASE}?gid=${gid}&single=true&output=csv`;
+
+  // Try 1: direct fetch via published URL (ignores filters)
+  try {
+    const res = await fetch(pubUrl, { cache:"no-store" });
+    if(res.ok){
+      const text = await res.text();
+      const parsed = parseCSV(text);
+      if(parsed){
+        console.log(`[${tabName}] published CSV OK, ${parsed.total} tasks`);
+        return parsed;
+      }
+    }
+  } catch(e){ console.log(`[${tabName}] fetch failed, trying JSONP...`); }
+
+  // Try 2: JSONP fallback via gviz (may be filter-affected but better than nothing)
   return new Promise((resolve) => {
     const callbackName = `gvizCallback_${gid}_${Date.now()}`;
     const script = document.createElement('script');
@@ -362,119 +381,61 @@ async function fetchTab(gid, tabName){
     window[callbackName] = function(response) {
       resolved = true;
       try {
-        if (!response || !response.table) {
-          console.warn(`[${tabName}] gid ${gid}: no table in response`, response);
-          resolve(null); cleanup(); return;
-        }
+        if (!response || !response.table) { resolve(null); cleanup(); return; }
         const rows = response.table.rows || [];
         const cols = response.table.cols || [];
         const headers = cols.map(c => (c.label || c.id || '').toLowerCase().trim());
-        const statusIdx = headers.findIndex(h => h === 'status');
-        const catIdx = headers.findIndex(h => h === 'category');
-        const taskIdx = headers.findIndex(h => h.includes('task'));
-        const testIdx = headers.findIndex(h => h === 'testing');
+        const statusIdx  = headers.findIndex(h => h === 'status');
+        const catIdx     = headers.findIndex(h => h === 'category');
+        const taskIdx    = headers.findIndex(h => h.includes('task'));
+        const testIdx    = headers.findIndex(h => h === 'testing');
+        const feedbackIdx= headers.findIndex(h => h.includes('feedback') || h.includes('issue'));
 
-        if (statusIdx < 0) {
-          // Fallback: gviz sometimes fails to detect headers and returns raw column letters
-          // (a, b, c...) as labels. In that case, row 0 of the data itself IS the header row.
-          if (rows.length > 0) {
-            const firstRowCells = rows[0].c || [];
-            const firstRowVals = firstRowCells.map(c => (c && c.v) ? String(c.v).toLowerCase().trim() : '');
-            const fbStatusIdx = firstRowVals.findIndex(v => v === 'status');
-            const fbCatIdx = firstRowVals.findIndex(v => v === 'category');
-            const fbTaskIdx = firstRowVals.findIndex(v => v.includes('task'));
+        let dataRows = rows, sIdx = statusIdx, cIdx = catIdx, tIdx = taskIdx, teIdx = testIdx, fIdx = feedbackIdx;
 
-            if (fbStatusIdx >= 0) {
-              console.log(`[${tabName}] gid ${gid}: using row-0-as-header fallback`);
-              const statuses = {}, cats = {}, testing = {};
-              const fbTestIdx = firstRowVals.findIndex(v => v === 'testing');
-              let total = 0;
-              for (let i = 1; i < rows.length; i++) {
-                const cells = rows[i].c || [];
-                const taskVal = (cells[fbTaskIdx] && cells[fbTaskIdx].v) ? String(cells[fbTaskIdx].v).trim() : '';
-                if (!taskVal.toLowerCase().startsWith('task')) continue;
-                const rawStatus = (cells[fbStatusIdx] && cells[fbStatusIdx].v) ? String(cells[fbStatusIdx].v).trim() : '';
-                const rawCat = (fbCatIdx >= 0 && cells[fbCatIdx] && cells[fbCatIdx].v) ? String(cells[fbCatIdx].v).trim() : '';
-                const rawTest = (fbTestIdx >= 0 && cells[fbTestIdx] && cells[fbTestIdx].v) ? String(cells[fbTestIdx].v).trim() : '';
-                const status = normStatus(rawStatus) || 'Pending';
-                const cat = normCat(rawCat);
-                const test = normTesting(rawTest);
-                statuses[status] = (statuses[status]||0) + 1;
-                cats[cat] = (cats[cat]||0) + 1;
-                if(test) testing[test] = (testing[test]||0) + 1;
-                total++;
-              }
-              if (total > 0) {
-                console.log(`[${tabName}] gid ${gid}: OK (fallback), ${total} tasks`);
-                resolve({ statuses, cats, testing, total });
-                cleanup();
-                return;
-              }
-            }
-          }
-          console.warn(`[${tabName}] gid ${gid}: no "status" column found. Headers:`, headers);
-          resolve(null); cleanup(); return;
+        if(sIdx < 0 && rows.length > 0){
+          const firstVals = (rows[0].c||[]).map(c => (c&&c.v)?String(c.v).toLowerCase().trim():'');
+          sIdx  = firstVals.findIndex(v => v === 'status');
+          cIdx  = firstVals.findIndex(v => v === 'category');
+          tIdx  = firstVals.findIndex(v => v.includes('task'));
+          teIdx = firstVals.findIndex(v => v === 'testing');
+          fIdx  = firstVals.findIndex(v => v.includes('feedback')||v.includes('issue'));
+          dataRows = rows.slice(1);
         }
 
-        const statuses = {}, cats = {}, testing = {}, statusCats = {};
-        const tasks = []; // for task viewer
-        let total = 0;
-        const feedbackIdx = headers.findIndex(h => h.includes('feedback') || h.includes('issue'));
+        if(sIdx < 0){ resolve(null); cleanup(); return; }
 
-        rows.forEach(row => {
-          const cells = row.c || [];
-          const taskVal = (cells[taskIdx] && cells[taskIdx].v) ? String(cells[taskIdx].v).trim() : '';
-          if (!taskVal.toLowerCase().startsWith('task')) return;
-          const rawStatus = (cells[statusIdx] && cells[statusIdx].v) ? String(cells[statusIdx].v).trim() : '';
-          const rawCat = (catIdx >= 0 && cells[catIdx] && cells[catIdx].v) ? String(cells[catIdx].v).trim() : '';
-          const rawTest = (testIdx >= 0 && cells[testIdx] && cells[testIdx].v) ? String(cells[testIdx].v).trim() : '';
-          const rawFeedback = (feedbackIdx >= 0 && cells[feedbackIdx] && cells[feedbackIdx].v) ? String(cells[feedbackIdx].v).trim() : '';
-          const status = normStatus(rawStatus) || 'Pending';
-          const cat = normCat(rawCat);
-          const test = normTesting(rawTest);
-          statuses[status] = (statuses[status]||0) + 1;
-          cats[cat] = (cats[cat]||0) + 1;
-          if(test) testing[test] = (testing[test]||0) + 1;
-          if(!statusCats[status]) statusCats[status] = {};
-          statusCats[status][cat] = (statusCats[status][cat]||0) + 1;
-          if(rawFeedback) tasks.push({ status, cat, text: rawFeedback, taskNum: taskVal });
+        const statuses={}, cats={}, testing={}, statusCats={}, tasks=[];
+        let total=0;
+        dataRows.forEach(row => {
+          const cells=row.c||[];
+          const taskVal=(cells[tIdx]&&cells[tIdx].v)?String(cells[tIdx].v).trim():'';
+          if(!taskVal.toLowerCase().startsWith('task')) return;
+          const rawStatus=(cells[sIdx]&&cells[sIdx].v)?String(cells[sIdx].v).trim():'';
+          const rawCat=(cIdx>=0&&cells[cIdx]&&cells[cIdx].v)?String(cells[cIdx].v).trim():'';
+          const rawTest=(teIdx>=0&&cells[teIdx]&&cells[teIdx].v)?String(cells[teIdx].v).trim():'';
+          const rawFeed=(fIdx>=0&&cells[fIdx]&&cells[fIdx].v)?String(cells[fIdx].v).trim():'';
+          const status=normStatus(rawStatus)||'Pending';
+          const cat=normCat(rawCat);
+          const test=normTesting(rawTest);
+          statuses[status]=(statuses[status]||0)+1;
+          cats[cat]=(cats[cat]||0)+1;
+          if(test) testing[test]=(testing[test]||0)+1;
+          if(!statusCats[status]) statusCats[status]={};
+          statusCats[status][cat]=(statusCats[status][cat]||0)+1;
+          if(rawFeed) tasks.push({status,cat,text:rawFeed,taskNum:taskVal});
           total++;
         });
-
-        if (total === 0) {
-          console.log(`[${tabName}] gid ${gid}: live but empty (0 tasks yet)`);
-          resolve({ statuses: {}, cats: {}, testing: {}, statusCats: {}, tasks: [], total: 0 });
-        } else {
-          console.log(`[${tabName}] gid ${gid}: OK, ${total} tasks`);
-          resolve({ statuses, cats, testing, statusCats, tasks, total });
-        }
-      } catch(e) {
-        console.error(`[${tabName}] gid ${gid} parse exception:`, e.message);
-        resolve(null);
-      }
+        resolve(total===0?{statuses:{},cats:{},testing:{},statusCats:{},tasks:[],total:0}:{statuses,cats,testing,statusCats,tasks,total});
+      } catch(e){ resolve(null); }
       cleanup();
     };
 
-    function cleanup() {
-      delete window[callbackName];
-      if (script.parentNode) script.parentNode.removeChild(script);
-    }
-
+    function cleanup(){ delete window[callbackName]; if(script.parentNode) script.parentNode.removeChild(script); }
     script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${callbackName}&gid=${gid}`;
-    script.onerror = () => {
-      console.error(`[${tabName}] gid ${gid}: script tag failed to load (network/blocked)`);
-      if (!resolved) resolve(null);
-      cleanup();
-    };
+    script.onerror = () => { if(!resolved) resolve(null); cleanup(); };
     document.body.appendChild(script);
-
-    setTimeout(() => {
-      if (!resolved) {
-        console.warn(`[${tabName}] gid ${gid}: timed out after 12s`);
-        resolve(null);
-        cleanup();
-      }
-    }, 12000);
+    setTimeout(()=>{ if(!resolved){ resolve(null); cleanup(); } }, 12000);
   });
 }
 
