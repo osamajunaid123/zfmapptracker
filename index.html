@@ -562,7 +562,7 @@ function render(){
     {label:"Killed / Dropped", value:grand.killed, color:"#888"},
   ];
   document.getElementById('secondaryStats').innerHTML = sec.map(s=>{
-    const statusMap = {"Critical Issues":"cat:Critical Issue","Bugs":"cat:Bug","Dependency":"status:Dependency","Killed / Dropped":"status:Killed"};
+    const statusMap = {"Critical Issues":"cat:Critical Issue","Bugs":"cat:Bug","Dependency":"Dependency","Killed / Dropped":"Killed"};
     const clickVal = statusMap[s.label];
     const id = `cnt-${s.label.replace(/[^a-z]/gi,'').toLowerCase()}`;
     const clickable = clickVal
@@ -777,7 +777,7 @@ function renderDeepDive(){
   const CAT_FILTER_COLORS = {"cat:Critical Issue":"#FF7675","cat:Bug":"#FDCB6E"};
 
   const isCat = deepDiveStatus.startsWith('cat:');
-  const filterVal = isCat ? deepDiveStatus.replace('cat:','') : deepDiveStatus;
+  const filterVal = isCat ? deepDiveStatus.replace('cat:','') : deepDiveStatus.replace('status:','');
   const color = isCat ? (CAT_FILTER_COLORS[deepDiveStatus]||'#888') : (STATUS_COLORS[filterVal]||'#888');
 
   // Header
