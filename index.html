@@ -329,30 +329,36 @@ function parseCSV(text){
   const lines=text.split("\n").filter(l=>l.trim());
   if(lines.length<2) return null;
   const headers=lines[0].split(",").map(h=>h.replace(/\r/g,"").trim().toLowerCase());
-  const statusIdx=headers.findIndex(h=>h==="status");
-  const catIdx=headers.findIndex(h=>h==="category");
-  const taskIdx=headers.findIndex(h=>h.includes("task"));
-  const testIdx=headers.findIndex(h=>h==="testing");
+  const statusIdx  = headers.findIndex(h=>h==="status");
+  const catIdx     = headers.findIndex(h=>h==="category");
+  const taskIdx    = headers.findIndex(h=>h.includes("task"));
+  const testIdx    = headers.findIndex(h=>h==="testing");
+  const feedbackIdx= headers.findIndex(h=>h.includes("feedback")||h.includes("issue"));
   if(statusIdx<0) return null;
 
-  const statuses={}, cats={}, testing={};
+  const statuses={}, cats={}, testing={}, statusCats={};
+  const tasks=[];
   let total=0;
   for(let i=1;i<lines.length;i++){
     const vals=smartSplit(lines[i]);
     const taskVal=(vals[taskIdx]||"").replace(/\r/g,"").trim();
     if(!taskVal.toLowerCase().startsWith("task")) continue;
-    const rawStatus=(vals[statusIdx]||"").replace(/\r/g,"").trim();
-    const rawCat=catIdx>=0 ? (vals[catIdx]||"").replace(/\r/g,"").trim() : "";
-    const rawTest=testIdx>=0 ? (vals[testIdx]||"").replace(/\r/g,"").trim() : "";
-    const status=normStatus(rawStatus) || "Pending";
+    const rawStatus  =(vals[statusIdx]||"").replace(/\r/g,"").trim();
+    const rawCat     =catIdx>=0      ? (vals[catIdx]||"").replace(/\r/g,"").trim()     : "";
+    const rawTest    =testIdx>=0     ? (vals[testIdx]||"").replace(/\r/g,"").trim()    : "";
+    const rawFeedback=feedbackIdx>=0 ? (vals[feedbackIdx]||"").replace(/\r/g,"").trim(): "";
+    const status=normStatus(rawStatus)||"Pending";
     const cat=normCat(rawCat);
     const test=normTesting(rawTest);
     statuses[status]=(statuses[status]||0)+1;
     cats[cat]=(cats[cat]||0)+1;
     if(test) testing[test]=(testing[test]||0)+1;
+    if(!statusCats[status]) statusCats[status]={};
+    statusCats[status][cat]=(statusCats[status][cat]||0)+1;
+    if(rawFeedback) tasks.push({status, cat, text:rawFeedback, taskNum:taskVal});
     total++;
   }
-  return total>0 ? {statuses,cats,testing,total} : null;
+  return total>0 ? {statuses,cats,testing,statusCats,tasks,total} : null;
 }
 
 async function fetchTab(gid, tabName){
