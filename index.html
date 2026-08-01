@@ -363,24 +363,23 @@ function parseCSV(text){
   return total>0 ? {statuses,cats,testing,statusCats,tasks,total} : null;
 }
 
-async function fetchTab(gid, tabName){
-  // Published CSV URL - completely ignores ALL sheet filters by design
-  const pubUrl = `${PUBLISHED_BASE}?gid=${gid}&single=true&output=csv`;
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxL5CXyjovn6B_apU87mqNeLiAueFqj4YiVSmgkH3qmoCFAOIaYMJZfgpvTQr7JhQux/exec";
 
-  // Try 1: direct fetch via published URL (ignores filters)
+async function fetchTab(gid, tabName){
+  // Apps Script Web App - ignores ALL filters, real-time data
   try {
-    const res = await fetch(pubUrl, { cache:"no-store" });
+    const res = await fetch(`${WEB_APP_URL}?gid=${gid}`, { cache:"no-store" });
     if(res.ok){
       const text = await res.text();
       const parsed = parseCSV(text);
       if(parsed){
-        console.log(`[${tabName}] published CSV OK, ${parsed.total} tasks`);
+        console.log(`[${tabName}] web app OK, ${parsed.total} tasks`);
         return parsed;
       }
     }
-  } catch(e){ console.log(`[${tabName}] fetch failed, trying JSONP...`); }
+  } catch(e){ console.log(`[${tabName}] web app failed, trying JSONP...`); }
 
-  // Try 2: JSONP fallback via gviz (may be filter-affected but better than nothing)
+  // Fallback: JSONP via gviz
   return new Promise((resolve) => {
     const callbackName = `gvizCallback_${gid}_${Date.now()}`;
     const script = document.createElement('script');
