@@ -365,21 +365,23 @@ function parseCSV(text){
 
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxL5CXyjovn6B_apU87mqNeLiAueFqj4YiVSmgkH3qmoCFAOIaYMJZfgpvTQr7JhQux/exec";
 
-async function fetchTab(gid, tabName){
-  // Apps Script Web App - ignores ALL filters, real-time data
-  try {
-    const res = await fetch(`${WEB_APP_URL}?gid=${gid}`, { cache:"no-store" });
-    if(res.ok){
-      const text = await res.text();
-      const parsed = parseCSV(text);
-      if(parsed){
-        console.log(`[${tabName}] web app OK, ${parsed.total} tasks`);
-        return parsed;
-      }
-    }
-  } catch(e){ console.log(`[${tabName}] web app failed, trying JSONP...`); }
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxL5CXyjovn6B_apU87mqNeLiAueFqj4YiVSmgkH3qmoCFAOIaYMJZfgpvTQr7JhQux/exec";
 
-  // Fallback: JSONP via gviz
+// Fetch all tabs in ONE call for speed
+async function fetchAllTabs(){
+  try {
+    const res = await fetch(WEB_APP_URL, { cache:"no-store" });
+    if(res.ok){
+      const json = await res.json();
+      console.log("Web app batch fetch OK");
+      return json; // { gid: [csvRows], ... }
+    }
+  } catch(e){ console.log("Web app batch fetch failed:", e.message); }
+  return null;
+}
+
+async function fetchTab(gid, tabName){
+  // Fallback: JSONP via gviz (used only if web app fails)
   return new Promise((resolve) => {
     const callbackName = `gvizCallback_${gid}_${Date.now()}`;
     const script = document.createElement('script');
@@ -439,7 +441,7 @@ async function fetchTab(gid, tabName){
     };
 
     function cleanup(){ delete window[callbackName]; if(script.parentNode) script.parentNode.removeChild(script); }
-    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${callbackName}&gid=${gid}`;
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${callbackName}&gid=${gid}&tq=select%20*%20where%20A%20is%20not%20null%20or%20A%20is%20null`;
     script.onerror = () => { if(!resolved) resolve(null); cleanup(); };
     document.body.appendChild(script);
     setTimeout(()=>{ if(!resolved){ resolve(null); cleanup(); } }, 12000);
@@ -455,14 +457,31 @@ async function loadAll(){
   btn.disabled=true; btn.classList.add('loading'); label.textContent="Refreshing...";
 
   let liveCount=0;
-  const results = await Promise.all(TABS.map(async tab=>{
-    const d = await fetchTab(tab.gid, tab.name);
-    return {name:tab.name, data:d};
-  }));
 
-  results.forEach(({name,data})=>{
-    if(data){ tabData[name]=data; liveCount++; }
-  });
+  // Try batch web app call first (fast + filter-bypass)
+  const batchData = await fetchAllTabs();
+
+  if(batchData){
+    // Parse each tab from batch response
+    TABS.forEach(tab => {
+      const csvRows = batchData[tab.gid];
+      if(csvRows && csvRows.length > 0){
+        const csvText = csvRows.join('\n');
+        const parsed = parseCSV(csvText);
+        if(parsed){ tabData[tab.name]=parsed; liveCount++; }
+        else { tabData[tab.name]={statuses:{},cats:{},testing:{},statusCats:{},tasks:[],total:0}; liveCount++; }
+      }
+    });
+  } else {
+    // Fallback: individual JSONP calls
+    const results = await Promise.all(TABS.map(async tab=>{
+      const d = await fetchTab(tab.gid, tab.name);
+      return {name:tab.name, data:d};
+    }));
+    results.forEach(({name,data})=>{
+      if(data){ tabData[name]=data; liveCount++; }
+    });
+  }
 
   btn.disabled=false; btn.classList.remove('loading'); label.textContent="Refresh Now";
   const now=new Date();
