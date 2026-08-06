@@ -365,22 +365,22 @@ function parseCSV(text){
   return total>0 ? {statuses,cats,testing,statusCats,tasks,total} : null;
 }
 
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxL5CXyjovn6B_apU87mqNeLiAueFqj4YiVSmgkH3qmoCFAOIaYMJZfgpvTQr7JhQux/exec";
+const DRIVE_JSON_URL = "https://drive.google.com/uc?export=download&id=1eq3kCs_6owFQNzFNRKFYFS580rvMKidn";
 
-async function fetchAllTabs(){
+async function fetchAllFromDrive(){
   try{
-    const res = await fetch(WEB_APP_URL, { cache:"no-store" });
+    const res = await fetch(DRIVE_JSON_URL, { cache:"no-store" });
     if(res.ok){
       const json = await res.json();
-      console.log("Web app batch OK - filter bypass active");
+      console.log("Drive JSON fetch OK - filter bypass active");
       return json;
     }
-  }catch(e){ console.log("Web app failed:", e.message); }
+  }catch(e){ console.log("Drive JSON failed:", e.message); }
   return null;
 }
 
 async function fetchTab(gid, tabName){
-  // JSONP fallback only if web app fails
+  // JSONP fallback only if Drive JSON fails
   return new Promise((resolve) => {
     const callbackName = `gvizCallback_${gid}_${Date.now()}`;
     const script = document.createElement('script');
@@ -457,8 +457,8 @@ async function loadAll(){
 
   let liveCount=0;
 
-  // Primary: web app batch call (filter bypass, one request)
-  const batchData = await fetchAllTabs();
+  // Primary: Drive JSON (fast + filter bypass, updated every 1 min by trigger)
+  const batchData = await fetchAllFromDrive();
 
   if(batchData){
     TABS.forEach(tab => {
