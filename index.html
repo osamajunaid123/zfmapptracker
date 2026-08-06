@@ -365,22 +365,8 @@ function parseCSV(text){
   return total>0 ? {statuses,cats,testing,statusCats,tasks,total} : null;
 }
 
-const DRIVE_JSON_URL = "https://script.google.com/macros/s/AKfycbw7A8ume3Ee8E8XhuD6aInyQc3GN4w25jbdkphKW2S2pyTjiSlJe3e6j77-IG-qfVPR/exec";
-
-async function fetchAllFromDrive(){
-  try{
-    const res = await fetch(DRIVE_JSON_URL, { cache:"no-store" });
-    if(res.ok){
-      const json = await res.json();
-      console.log("Drive JSON fetch OK - filter bypass active");
-      return json;
-    }
-  }catch(e){ console.log("Drive JSON failed:", e.message); }
-  return null;
-}
-
 async function fetchTab(gid, tabName){
-  // JSONP fallback only if Drive JSON fails
+  // JSONP via gviz - fast, real-time
   return new Promise((resolve) => {
     const callbackName = `gvizCallback_${gid}_${Date.now()}`;
     const script = document.createElement('script');
@@ -456,30 +442,13 @@ async function loadAll(){
   btn.disabled=true; btn.classList.add('loading'); label.textContent="Refreshing...";
 
   let liveCount=0;
-
-  // Primary: Drive JSON (fast + filter bypass, updated every 1 min by trigger)
-  const batchData = await fetchAllFromDrive();
-
-  if(batchData){
-    TABS.forEach(tab => {
-      const csvRows = batchData[tab.gid];
-      if(csvRows && csvRows.length > 0){
-        const csvText = csvRows.join('\n');
-        const parsed = parseCSV(csvText);
-        if(parsed){ tabData[tab.name]=parsed; liveCount++; }
-        else{ tabData[tab.name]={statuses:{},cats:{},testing:{},statusCats:{},tasks:[],total:0}; liveCount++; }
-      }
-    });
-  } else {
-    // Fallback: individual JSONP calls
-    const results = await Promise.all(TABS.map(async tab=>{
-      const d = await fetchTab(tab.gid, tab.name);
-      return {name:tab.name, data:d};
-    }));
-    results.forEach(({name,data})=>{
-      if(data){ tabData[name]=data; liveCount++; }
-    });
-  }
+  const results = await Promise.all(TABS.map(async tab=>{
+    const d = await fetchTab(tab.gid, tab.name);
+    return {name:tab.name, data:d};
+  }));
+  results.forEach(({name,data})=>{
+    if(data){ tabData[name]=data; liveCount++; }
+  });
 
   btn.disabled=false; btn.classList.remove('loading'); label.textContent="Refresh Now";
   const now=new Date();
