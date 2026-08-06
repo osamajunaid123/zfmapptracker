@@ -187,7 +187,7 @@
     <div>
       <div class="eyebrow">Progressive International · ZFM Sales Division</div>
       <h1>Zaylabs App Feedback Tracker</h1>
-      <div class="subtitle">Live Dashboard · 11 Apps</div>
+      <div class="subtitle">Live Dashboard · 12 Apps</div>
     </div>
     <div class="refresh-col">
       <div style="display:flex;gap:8px;align-items:center;">
@@ -255,6 +255,7 @@ const TABS = [
   { name: "General Improvements", gid: "951058041",  color: "#55EFC4" },
   { name: "Data Entry",           gid: "414198304",  color: "#FD79A8" },
   { name: "Merchandiser App",    gid: "760900158",  color: "#F97316" },
+  { name: "Distributor Portal",   gid: "1398018189", color: "#E74C3C" },
   { name: "Nice to Have",        gid: "1757481127", color: "#F1C40F" },
   { name: "Random Checklist",     gid: "680109618",  color: "#94A3C4" },
 ];
@@ -272,6 +273,7 @@ const STATIC_DATA = {
   "General Improvements": { statuses:{ "Pending":4 },                      cats:{ "Improvement":3, "Bug":1 },                                            testing:{}, total:4  },
   "Data Entry":           { statuses:{ "Pending":16 },                     cats:{ "Data Entry Task":16 },                                                testing:{}, total:16 },
   "Merchandiser App":     { statuses:{ "Pending":0 },                      cats:{},                                                                      testing:{}, total:0  },
+  "Distributor Portal":   { statuses:{ "Pending":0 }, cats:{}, testing:{}, total:0 },
   "Nice to Have":         { statuses:{ "Pending":7 },                      cats:{},                                                                      testing:{}, total:7  },
   "Random Checklist":     { statuses:{ "Pending":13 },                     cats:{ "Sales App":9, "Supervisor App":2, "Web Portal":1, "Other":1 },        testing:{}, total:13 },
 };
@@ -365,23 +367,20 @@ function parseCSV(text){
 
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxL5CXyjovn6B_apU87mqNeLiAueFqj4YiVSmgkH3qmoCFAOIaYMJZfgpvTQr7JhQux/exec";
 
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxL5CXyjovn6B_apU87mqNeLiAueFqj4YiVSmgkH3qmoCFAOIaYMJZfgpvTQr7JhQux/exec";
-
-// Fetch all tabs in ONE call for speed
 async function fetchAllTabs(){
-  try {
+  try{
     const res = await fetch(WEB_APP_URL, { cache:"no-store" });
     if(res.ok){
       const json = await res.json();
-      console.log("Web app batch fetch OK");
-      return json; // { gid: [csvRows], ... }
+      console.log("Web app batch OK - filter bypass active");
+      return json;
     }
-  } catch(e){ console.log("Web app batch fetch failed:", e.message); }
+  }catch(e){ console.log("Web app failed:", e.message); }
   return null;
 }
 
 async function fetchTab(gid, tabName){
-  // Fallback: JSONP via gviz (used only if web app fails)
+  // JSONP fallback only if web app fails
   return new Promise((resolve) => {
     const callbackName = `gvizCallback_${gid}_${Date.now()}`;
     const script = document.createElement('script');
@@ -441,7 +440,7 @@ async function fetchTab(gid, tabName){
     };
 
     function cleanup(){ delete window[callbackName]; if(script.parentNode) script.parentNode.removeChild(script); }
-    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${callbackName}&gid=${gid}&tq=select%20*%20where%20A%20is%20not%20null%20or%20A%20is%20null`;
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${callbackName}&gid=${gid}`;
     script.onerror = () => { if(!resolved) resolve(null); cleanup(); };
     document.body.appendChild(script);
     setTimeout(()=>{ if(!resolved){ resolve(null); cleanup(); } }, 12000);
@@ -458,18 +457,17 @@ async function loadAll(){
 
   let liveCount=0;
 
-  // Try batch web app call first (fast + filter-bypass)
+  // Primary: web app batch call (filter bypass, one request)
   const batchData = await fetchAllTabs();
 
   if(batchData){
-    // Parse each tab from batch response
     TABS.forEach(tab => {
       const csvRows = batchData[tab.gid];
       if(csvRows && csvRows.length > 0){
         const csvText = csvRows.join('\n');
         const parsed = parseCSV(csvText);
         if(parsed){ tabData[tab.name]=parsed; liveCount++; }
-        else { tabData[tab.name]={statuses:{},cats:{},testing:{},statusCats:{},tasks:[],total:0}; liveCount++; }
+        else{ tabData[tab.name]={statuses:{},cats:{},testing:{},statusCats:{},tasks:[],total:0}; liveCount++; }
       }
     });
   } else {
