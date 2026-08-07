@@ -242,25 +242,25 @@
 </div>
 
 <script>
-const SHEET_ID = "1q7xJRJKi2LxB7qLIa642GbrLLJxF_4wjqK8_f4SIEd4";
+const SHEET_ID = "1qVd11EOYe0gc4ULgYKcZUKas7DOA4vXXW4QHHVd3xcU";
 
-// Confirmed real GIDs from the live sheet
+// IMPORTRANGE sheet - filter bypass guaranteed!
 const TABS = [
   { name: "Onboarding App",       gid: "1339245796", color: "#6C63FF" },
   { name: "Sales App",            gid: "1839758408", color: "#00B894" },
   { name: "Supervisor App",       gid: "1121839069", color: "#0984E3" },
   { name: "Manager App",          gid: "1691605829", color: "#E17055" },
+  { name: "Merchandiser App",     gid: "760900158",  color: "#F97316" },
   { name: "Web Portal",           gid: "1803761978", color: "#F9CA24" },
+  { name: "Distributor Portal",   gid: "1398018189", color: "#E74C3C" },
   { name: "System Configs",       gid: "931159076",  color: "#A29BFE" },
+  { name: "Nice to Have",         gid: "1757481127", color: "#F1C40F" },
   { name: "General Improvements", gid: "951058041",  color: "#55EFC4" },
   { name: "Data Entry",           gid: "414198304",  color: "#FD79A8" },
-  { name: "Merchandiser App",    gid: "760900158",  color: "#F97316" },
-  { name: "Distributor Portal",   gid: "1398018189", color: "#E74C3C" },
-  { name: "Nice to Have",        gid: "1757481127", color: "#F1C40F" },
   { name: "Random Checklist",     gid: "680109618",  color: "#94A3C4" },
 ];
 
-const PUBLISHED_BASE = `https://docs.google.com/spreadsheets/d/e/2PACX-1vTnErei8lBNZrKvSO9gfPMn5b0xxPCyntr7gS_8m2zmE7m3gzmuexoR7yZhZRRGU9q4NgwcE4aeIBnl/pub`;
+const PUBLISHED_BASE = `https://docs.google.com/spreadsheets/d/e/2PACX-1vS7Ga4FeIHhtvo89VPwZJlcerzgwNvdvChFJTaCWspHre6ua2ufOdAWmiFdYeAFVCls8ANLVBTB1eUS/pub`;
 
 // Fallback static snapshot (used only if live fetch fails, e.g. CORS / offline)
 const STATIC_DATA = {
